@@ -1,0 +1,58 @@
+name: challenge_app
+description: A social media app for posts, challenges, and chats.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+
+  # Supabase
+  supabase_flutter: ^2.5.6
+
+  # State management
+  flutter_riverpod: ^2.5.1
+
+  # Navigation
+  go_router: ^13.2.4
+
+  # Media
+  image_picker: ^1.1.2
+  video_player: ^2.9.1
+  chewie: ^1.8.5
+  cached_network_image: ^3.3.1
+
+  # HTTP
+  dio: ^5.5.0
+
+  # Local storage
+  shared_preferences: ^2.2.3
+
+  # Env loading
+  flutter_dotenv: ^5.1.0
+
+  # UI
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.10+1
+  shimmer: ^3.0.0
+
+  # Utilities
+  timeago: ^3.7.0
+  uuid: ^4.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env
+    - assets/images/
+    - assets/icons/
