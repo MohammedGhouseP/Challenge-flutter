@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_text_styles.dart';
-import '../core/utils/helpers.dart';
+import '../features/chat/presentation/providers/chat_provider.dart';
+import '../features/create/presentation/widgets/create_type_sheet.dart';
+import '../features/profile/presentation/providers/profile_provider.dart';
+import '../features/profile/presentation/widgets/notification_banner.dart';
+import '../shared/models/notification_model.dart';
 import '../shared/widgets/gradient_text.dart';
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   const MainShell({super.key, required this.navigationShell});
 
@@ -19,24 +24,54 @@ class MainShell extends StatelessWidget {
     _NavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
   ];
 
-  void _onTap(int index) {
+  void _onTap(BuildContext context, int index) {
+    // Center tab: show creation picker instead of switching tabs.
+    if (index == 2) {
+      CreateTypeSheet.show(context);
+      return;
+    }
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
     );
   }
 
+  void _onNewNotification(BuildContext context, NotificationModel n) {
+    NotificationBanner.show(
+      context,
+      notification: n,
+      onTap: () {
+        if (context.mounted) context.push('/notifications');
+      },
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = navigationShell.currentIndex;
+    final chatUnread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
+    final notifUnread =
+        ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
+    final totalBell = chatUnread + notifUnread;
+
+    // Slide in the top banner whenever a new notification lands.
+    ref.listen(notificationBannerStreamProvider, (prev, next) {
+      next.whenData((n) => _onNewNotification(context, n));
+    });
+
+    // Home owns its own SliverAppBar; other tabs use the shell's app bar.
+    final showShellAppBar = currentIndex != 0;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _ShellAppBar(currentIndex: currentIndex),
+      appBar: showShellAppBar
+          ? _ShellAppBar(currentIndex: currentIndex, unreadCount: totalBell)
+          : null,
       body: navigationShell,
       bottomNavigationBar: _BottomNav(
         items: _items,
         currentIndex: currentIndex,
-        onTap: _onTap,
+        unreadCount: chatUnread,
+        onTap: (i) => _onTap(context, i),
       ),
     );
   }
@@ -44,7 +79,11 @@ class MainShell extends StatelessWidget {
 
 class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int currentIndex;
-  const _ShellAppBar({required this.currentIndex});
+  final int unreadCount;
+  const _ShellAppBar({
+    required this.currentIndex,
+    required this.unreadCount,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
@@ -67,8 +106,8 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: _NotificationBell(
-            unreadCount: 0,
-            onTap: () => Helpers.snack(context, 'Notifications coming soon.'),
+            unreadCount: unreadCount,
+            onTap: () => context.push('/notifications'),
           ),
         ),
       ],
@@ -104,7 +143,7 @@ class _NotificationBell extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  unreadCount > 9 ? '9+' : '$unreadCount',
+                  unreadCount > 99 ? '99+' : '$unreadCount',
                   style: AppTextStyles.caption.copyWith(
                     color: Colors.white,
                     fontSize: 10,
@@ -135,11 +174,13 @@ class _NavItem {
 class _BottomNav extends StatelessWidget {
   final List<_NavItem> items;
   final int currentIndex;
+  final int unreadCount;
   final ValueChanged<int> onTap;
 
   const _BottomNav({
     required this.items,
     required this.currentIndex,
+    required this.unreadCount,
     required this.onTap,
   });
 
@@ -158,9 +199,12 @@ class _BottomNav extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (i) {
               final item = items[i];
+              // Chat tab is index 3.
+              final badge = i == 3 ? unreadCount : 0;
               return _NavTab(
                 item: item,
                 active: currentIndex == i,
+                badgeCount: badge,
                 onTap: () => onTap(i),
               );
             }),
@@ -174,9 +218,15 @@ class _BottomNav extends StatelessWidget {
 class _NavTab extends StatelessWidget {
   final _NavItem item;
   final bool active;
+  final int badgeCount;
   final VoidCallback onTap;
 
-  const _NavTab({required this.item, required this.active, required this.onTap});
+  const _NavTab({
+    required this.item,
+    required this.active,
+    required this.onTap,
+    this.badgeCount = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +242,7 @@ class _NavTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(0.4),
+              color: AppColors.primary.withValues(alpha: 0.4),
               blurRadius: 14,
               offset: const Offset(0, 4),
             ),
@@ -201,7 +251,30 @@ class _NavTab extends StatelessWidget {
         child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       );
     } else {
-      iconWidget = Icon(active ? item.activeIcon : item.icon, color: color, size: 26);
+      final baseIcon =
+          Icon(active ? item.activeIcon : item.icon, color: color, size: 26);
+      iconWidget = badgeCount > 0
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                baseIcon,
+                Positioned(
+                  right: -4,
+                  top: -2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: AppColors.surface, width: 1.5),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : baseIcon;
     }
 
     return Expanded(

@@ -11,7 +11,7 @@ class AppColors {
   static const Color surfaceVariant  = Color(0xFF242424);
   static const Color onBackground    = Color(0xFFFFFFFF);
   static const Color onSurface       = Color(0xFFE5E5E5);
-  static const Color muted           = Color(0xFF6B7280);
+  static const Color muted           = Color(0xFF9CA3AF);
   static const Color error           = Color(0xFFEF4444);
   static const Color success         = Color(0xFF10B981);
 

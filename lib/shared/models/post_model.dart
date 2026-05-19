@@ -80,4 +80,12 @@ class PostModel {
 
   static PostVisibility _visibilityFromString(String s) =>
       PostVisibility.values.firstWhere((e) => e.name == s, orElse: () => PostVisibility.public);
+
+  // Identity-based equality so Riverpod family providers (likes, comments)
+  // keep their cached controllers across count-only updates of the same post.
+  @override
+  bool operator ==(Object other) => other is PostModel && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }

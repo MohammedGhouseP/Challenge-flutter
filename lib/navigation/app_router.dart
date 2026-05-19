@@ -10,11 +10,23 @@ import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/onboarding_screen.dart';
 import '../features/auth/presentation/screens/signup_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
-import '../features/chat/chat_list_screen.dart';
+import '../features/chat/presentation/screens/chat_list_screen.dart';
+import '../features/chat/presentation/screens/chat_screen.dart';
+import '../features/chat/presentation/screens/group_info_screen.dart';
 import '../features/create/create_screen.dart';
-import '../features/explore/explore_screen.dart';
-import '../features/home/home_screen.dart';
-import '../features/profile/profile_screen.dart';
+import '../features/create/presentation/screens/post_creation_screen.dart';
+import '../features/create/presentation/widgets/create_type_sheet.dart';
+import '../features/explore/presentation/screens/challenge_detail_screen.dart';
+import '../features/explore/presentation/screens/explore_screen.dart';
+import '../features/home/presentation/screens/home_screen.dart';
+import '../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../features/profile/presentation/screens/followers_screen.dart';
+import '../features/profile/presentation/screens/my_profile_screen.dart';
+import '../features/profile/presentation/screens/notification_screen.dart';
+import '../features/profile/presentation/screens/settings_screen.dart';
+import '../features/profile/presentation/screens/user_profile_screen.dart';
+import '../shared/models/chat_model.dart';
+import '../shared/models/post_model.dart';
 import 'main_shell.dart';
 
 final _rootNavKey  = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -55,6 +67,55 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/signup',
         builder: (_, __) => const SignupScreen(),
       ),
+      GoRoute(
+        path: '/post-creation',
+        builder: (_, state) {
+          final args = state.extra;
+          if (args is PostCreationArgs) {
+            return PostCreationScreen.fromArgs(args);
+          }
+          final q = state.uri.queryParameters;
+          final type = q['type'] == 'challenge'
+              ? PostType.challenge
+              : PostType.post;
+          final keyword = q['keyword'];
+          return PostCreationScreen(type: type, prefilledKeyword: keyword);
+        },
+      ),
+      // Profile detail routes — order matters: specifics first so they
+      // win over /profile/:userId.
+      GoRoute(
+        path: '/profile/edit',
+        builder: (_, __) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/profile/settings',
+        builder: (_, __) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/profile/:userId/followers',
+        builder: (_, state) => FollowersFollowingScreen(
+          userId: state.pathParameters['userId']!,
+          initialTab: 0,
+        ),
+      ),
+      GoRoute(
+        path: '/profile/:userId/following',
+        builder: (_, state) => FollowersFollowingScreen(
+          userId: state.pathParameters['userId']!,
+          initialTab: 1,
+        ),
+      ),
+      GoRoute(
+        path: '/profile/:userId',
+        builder: (_, state) => UserProfileScreen(
+          userId: state.pathParameters['userId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, __) => const NotificationScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             MainShell(navigationShell: navigationShell),
@@ -62,20 +123,73 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavKey,
             routes: [
-              GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+              GoRoute(
+                path: '/home',
+                builder: (_, __) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'challenge/:keyword',
+                    builder: (_, state) => ChallengeDetailScreen(
+                      keyword: state.pathParameters['keyword'] ?? '',
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/explore', builder: (_, __) => const ExploreScreen()),
+            GoRoute(
+              path: '/explore',
+              builder: (_, __) => const ExploreScreen(),
+              routes: [
+                GoRoute(
+                  path: 'challenge/:keyword',
+                  builder: (_, state) => ChallengeDetailScreen(
+                    keyword: state.pathParameters['keyword'] ?? '',
+                  ),
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/create', builder: (_, __) => const CreateScreen()),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/chat', builder: (_, __) => const ChatListScreen()),
+            GoRoute(
+              path: '/chat',
+              builder: (_, __) => const ChatListScreen(),
+              routes: [
+                GoRoute(
+                  path: ':chatId',
+                  builder: (_, state) {
+                    final extra = state.extra;
+                    final chat = extra is ChatModel ? extra : null;
+                    return ChatScreen(
+                      chatId: state.pathParameters['chatId']!,
+                      initialChat: chat,
+                    );
+                  },
+                  routes: [
+                    GoRoute(
+                      path: 'group-info',
+                      builder: (_, state) {
+                        final extra = state.extra;
+                        final chat = extra is ChatModel ? extra : null;
+                        return GroupInfoScreen(
+                          chatId: state.pathParameters['chatId']!,
+                          initialChat: chat,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ]),
           StatefulShellBranch(routes: [
-            GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
+            GoRoute(
+                path: '/profile',
+                builder: (_, __) => const MyProfileScreen()),
           ]),
         ],
       ),

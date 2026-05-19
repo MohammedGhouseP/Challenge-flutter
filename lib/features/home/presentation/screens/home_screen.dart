@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/utils/helpers.dart';
+import '../../../../shared/models/post_model.dart';
+import '../../../../shared/widgets/gradient_text.dart';
+import '../providers/home_provider.dart';
+import '../widgets/challenge_card.dart';
+import '../widgets/challenge_story_bar.dart';
+import '../widgets/post_card.dart';
+import '../widgets/post_shimmer.dart';
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 600) {
+      ref.read(feedPostsProvider.notifier).loadMore();
+    }
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(challengesBarProvider);
+    await ref.read(feedPostsProvider.notifier).refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final feed = ref.watch(feedPostsProvider);
+
+    ref.listen(feedPostsProvider, (prev, next) {
+      if (next.error != null && next.error != prev?.error) {
+        Helpers.snack(context, next.error!, isError: true);
+      }
+    });
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            backgroundColor: AppColors.background,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            titleSpacing: 16,
+            title: GradientText(
+              AppConstants.appName,
+              style: AppTextStyles.headingMedium,
+            ),
+            actions: [
+              _NotificationBell(
+                unreadCount: 0,
+                onTap: () =>
+                    Helpers.snack(context, 'Notifications coming soon.'),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          const SliverToBoxAdapter(child: ChallengeStoryBar()),
+          const SliverToBoxAdapter(
+            child: Divider(height: 1, color: AppColors.divider),
+          ),
+          if (feed.posts.isEmpty && feed.isLoading)
+            const SliverToBoxAdapter(child: FeedShimmer(count: 3))
+          else if (feed.posts.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyFeed(onRetry: _refresh),
+            )
+          else
+            SliverList.separated(
+              itemCount: feed.posts.length + (feed.hasMore ? 1 : 0),
+              separatorBuilder: (_, __) =>
+                  const Divider(height: 1, color: AppColors.divider),
+              itemBuilder: (_, i) {
+                if (i >= feed.posts.length) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(AppColors.primary),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final post = feed.posts[i];
+                return post.type == PostType.challenge
+                    ? ChallengeCard(post: post)
+                    : PostCard(post: post);
+              },
+            ),
+          const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyFeed extends StatelessWidget {
+  final VoidCallback onRetry;
+  const _EmptyFeed({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.inbox_outlined,
+                color: AppColors.muted, size: 64),
+            const SizedBox(height: 16),
+            Text('Your feed is empty.', style: AppTextStyles.headingSmall),
+            const SizedBox(height: 8),
+            Text(
+              'Follow people or create the first post to fill it up.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: onRetry,
+              child: Text('Refresh', style: AppTextStyles.link),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationBell extends StatelessWidget {
+  final int unreadCount;
+  final VoidCallback onTap;
+
+  const _NotificationBell({
+    required this.unreadCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onTap,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.notifications_none_rounded,
+              color: AppColors.onBackground),
+          if (unreadCount > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.error,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.background, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  unreadCount > 9 ? '9+' : '$unreadCount',
+                  style: AppTextStyles.caption.copyWith(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
