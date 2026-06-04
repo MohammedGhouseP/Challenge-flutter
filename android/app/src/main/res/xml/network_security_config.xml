@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Locks down network traffic for the Challenge app.
+
+  - Cleartext (http://) is disabled everywhere by default. Supabase
+    endpoints are all https://*.supabase.co and *.supabase.in so this
+    is safe in production.
+  - The supabase.co domain (and subdomains) inherits the same policy
+    so it is explicit, not implicit.
+  - Trust anchors are system CAs only; user-installed certificates are
+    not trusted, defeating most local MITM proxies on a stock device.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">supabase.co</domain>
+        <domain includeSubdomains="true">supabase.in</domain>
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
+import '../../../home/presentation/widgets/post_video_player.dart';
 import '../providers/create_provider.dart';
 import 'media_source_sheet.dart';
 
@@ -53,8 +54,7 @@ class MediaPreviewSection extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (primary.mediaType == MediaType.video)
-                  const _VideoOverlay(),
+                if (primary.mediaType == MediaType.video) const _VideoOverlay(),
                 if (primary.videoDuration != null)
                   Positioned(
                     top: 10,
@@ -90,14 +90,17 @@ class _MediaPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.isRemote) {
+      if (media.mediaType == MediaType.video) {
+        return PostVideoPlayer(url: media.remoteUrl!);
+      }
       return CachedNetworkImage(
         imageUrl: media.remoteUrl!,
         fit: BoxFit.cover,
         placeholder: (_, __) => Container(color: AppColors.surfaceVariant),
         errorWidget: (_, __, ___) => Container(
           color: AppColors.surfaceVariant,
-          child: const Icon(Icons.broken_image_outlined,
-              color: AppColors.muted),
+          child:
+              const Icon(Icons.broken_image_outlined, color: AppColors.muted),
         ),
       );
     }
@@ -131,8 +134,8 @@ class _VideoOverlay extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.45),
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.play_arrow_rounded,
-            color: Colors.white, size: 34),
+        child:
+            const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
       ),
     );
   }
@@ -239,8 +242,7 @@ class _ThumbnailStrip extends StatelessWidget {
               },
             ),
           ),
-          if (canAddMore)
-            _AddButton(onTap: onAdd),
+          if (canAddMore) _AddButton(onTap: onAdd),
         ],
       ),
     );
@@ -290,8 +292,8 @@ class _Thumbnail extends StatelessWidget {
             const Positioned(
               right: 4,
               bottom: 4,
-              child: Icon(Icons.play_arrow_rounded,
-                  color: Colors.white, size: 16),
+              child:
+                  Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
             ),
           Positioned(
             top: -4,
@@ -326,8 +328,7 @@ class _Thumbnail extends StatelessWidget {
         top: false,
         child: ListTile(
           leading: const Icon(Icons.delete_outline, color: AppColors.error),
-          title:
-              Text('Remove media', style: AppTextStyles.bodyLarge),
+          title: Text('Remove media', style: AppTextStyles.bodyLarge),
           onTap: () {
             Navigator.pop(context);
             onDelete();
@@ -345,12 +346,19 @@ class _ThumbContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.isRemote) {
+      if (media.mediaType == MediaType.video) {
+        return Container(
+          color: AppColors.surfaceVariant,
+          alignment: Alignment.center,
+          child:
+              const Icon(Icons.movie_creation_outlined, color: AppColors.muted),
+        );
+      }
       return CachedNetworkImage(
         imageUrl: media.remoteUrl!,
         fit: BoxFit.cover,
         placeholder: (_, __) => Container(color: AppColors.surfaceVariant),
-        errorWidget: (_, __, ___) =>
-            Container(color: AppColors.surfaceVariant),
+        errorWidget: (_, __, ___) => Container(color: AppColors.surfaceVariant),
       );
     }
     final f = media.asFile;
@@ -361,8 +369,7 @@ class _ThumbContent extends StatelessWidget {
     return Container(
       color: AppColors.surfaceVariant,
       alignment: Alignment.center,
-      child:
-          const Icon(Icons.movie_creation_outlined, color: AppColors.muted),
+      child: const Icon(Icons.movie_creation_outlined, color: AppColors.muted),
     );
   }
 }
@@ -383,8 +390,8 @@ class _AddButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.border, width: 1),
         ),
-        child: const Icon(Icons.add_rounded,
-            color: AppColors.onSurface, size: 24),
+        child:
+            const Icon(Icons.add_rounded, color: AppColors.onSurface, size: 24),
       ),
     );
   }

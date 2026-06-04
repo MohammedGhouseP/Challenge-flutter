@@ -7,9 +7,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/supabase/supabase_client.dart';
+import '../../../core/utils/input_sanitizer.dart';
+import '../../../core/utils/rate_limiter.dart';
 import '../../../shared/models/chat_model.dart';
 import '../../../shared/models/message_model.dart';
 import '../../../shared/models/user_model.dart';
+import '../../../shared/utils/search_utils.dart';
 
 class ChatException implements Exception {
   final String message;
@@ -114,7 +117,7 @@ class ChatRepository {
   }) async {
     final uid = _uid;
     if (uid == null) throw ChatException('Not signed in');
-    final trimmedName = name.trim();
+    final trimmedName = InputSanitizer.sanitizeText(name, maxLength: 80);
     if (trimmedName.isEmpty) {
       throw ChatException('Group name is required');
     }
@@ -132,16 +135,14 @@ class ChatRepository {
 
     final chatId = chat['id'] as String;
     final allMemberIds = {uid, ...memberIds};
-    final memberRows = allMemberIds
-        .map((id) => {'chat_id': chatId, 'user_id': id})
-        .toList();
+    final memberRows =
+        allMemberIds.map((id) => {'chat_id': chatId, 'user_id': id}).toList();
     await _db.from('chat_members').insert(memberRows);
     return chatId;
   }
 
   Future<ChatModel?> fetchChat(String chatId) async {
-    final row =
-        await _db.from('chats').select().eq('id', chatId).maybeSingle();
+    final row = await _db.from('chats').select().eq('id', chatId).maybeSingle();
     if (row == null) return null;
     final members = await fetchChatMembers(chatId);
     return ChatModel.fromJson(row).copyWith(members: members);
@@ -167,9 +168,7 @@ class ChatRepository {
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
 
-    return rows
-        .map((r) => MessageModel.fromJson(_normalize(r)))
-        .toList();
+    return rows.map((r) => MessageModel.fromJson(_normalize(r))).toList();
   }
 
   Future<MessageModel> sendMessage({
@@ -182,9 +181,22 @@ class ChatRepository {
     final uid = _uid;
     if (uid == null) throw ChatException('Not signed in');
 
+    if (!RateLimiter.check(RateLimiter.actionSendMessage)) {
+      throw const RateLimitException();
+    }
+
+    final cleanContent = content == null
+        ? null
+        : InputSanitizer.sanitizeText(content, maxLength: 4000);
+    if (type == MessageType.text &&
+        (cleanContent == null || cleanContent.isEmpty)) {
+      throw ChatException('Message cannot be empty');
+    }
+
     String? mediaUrl;
     if (mediaFile != null) {
-      mediaUrl = await _uploadMedia(chatId: chatId, file: mediaFile, type: type);
+      mediaUrl =
+          await _uploadMedia(chatId: chatId, file: mediaFile, type: type);
     }
 
     try {
@@ -193,7 +205,7 @@ class ChatRepository {
           .insert({
             'chat_id': chatId,
             'sender_id': uid,
-            'content': content,
+            'content': cleanContent,
             'type': MessageModel.typeToWire(type),
             'media_url': mediaUrl,
             'shared_post_id': sharedPostId,
@@ -217,16 +229,25 @@ class ChatRepository {
     required MessageType type,
   }) async {
     final uid = _uid!;
-    final ext =
-        p.extension(file.path).toLowerCase().replaceFirst('.', '');
-    final safeExt = ext.isEmpty
-        ? (type == MessageType.video ? 'mp4' : 'jpg')
-        : ext;
+    if (!InputSanitizer.validateFileSize(file, maxMB: 50)) {
+      throw ChatException('File is larger than 50MB');
+    }
+    final ext = p.extension(file.path).toLowerCase().replaceFirst('.', '');
+    final safeExt =
+        ext.isEmpty ? (type == MessageType.video ? 'mp4' : 'jpg') : ext;
+    if (!InputSanitizer.allowedMediaExts.contains(safeExt)) {
+      throw ChatException('Unsupported file type: .$safeExt');
+    }
+    final sniffed = lookupMimeType(file.path);
+    if (sniffed != null &&
+        !InputSanitizer.allowedMediaMimePrefixes
+            .any((p) => sniffed.startsWith(p))) {
+      throw ChatException('Unsupported file content type: $sniffed');
+    }
     // First path segment must be auth.uid() to satisfy storage RLS.
     final path = '$uid/$chatId/${_uuid.v4()}.$safeExt';
     final contentType =
-        lookupMimeType(file.path) ??
-            (type == MessageType.video ? 'video/mp4' : 'image/jpeg');
+        sniffed ?? (type == MessageType.video ? 'video/mp4' : 'image/jpeg');
 
     try {
       await _db.storage.from(_bucket).upload(
@@ -278,9 +299,14 @@ class ChatRepository {
 
   Future<List<UserModel>> searchUsersForChat(String query) async {
     final uid = _uid;
-    final trimmed = query.trim();
+    final trimmed = InputSanitizer.sanitizeText(query, maxLength: 60);
     if (trimmed.isEmpty) return const [];
-    final pattern = '%$trimmed%';
+    if (!RateLimiter.check(RateLimiter.actionSearch)) {
+      throw const RateLimitException();
+    }
+    final safe = sanitizeSearchQuery(trimmed);
+    if (safe.isEmpty) return const [];
+    final pattern = '%$safe%';
 
     var filter = _db
         .from('profiles')
@@ -315,7 +341,13 @@ class ChatRepository {
     String? avatarUrl,
   }) async {
     final update = <String, dynamic>{};
-    if (name != null) update['name'] = name.trim();
+    if (name != null) {
+      final cleaned = InputSanitizer.sanitizeText(name, maxLength: 80);
+      if (cleaned.isEmpty) {
+        throw ChatException('Group name cannot be empty');
+      }
+      update['name'] = cleaned;
+    }
     if (avatarUrl != null) update['avatar_url'] = avatarUrl;
     if (update.isEmpty) return;
     await _db.from('chats').update(update).eq('id', chatId);

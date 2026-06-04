@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_constants.dart';
+import 'core/notifications/push_notification_service.dart';
+import 'core/utils/app_lifecycle_observer.dart';
 import 'navigation/app_router.dart';
 
 class ChallengeApp extends ConsumerWidget {
@@ -12,6 +14,7 @@ class ChallengeApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(goRouterProvider);
+    PushNotificationService.attachNavigator(router.go);
 
     return MaterialApp.router(
       title: AppConstants.appName,
@@ -19,6 +22,9 @@ class ChallengeApp extends ConsumerWidget {
       routerConfig: router,
       themeMode: ThemeMode.dark,
       darkTheme: _buildDarkTheme(),
+      builder: (context, child) => AppLifecycleObserver(
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 

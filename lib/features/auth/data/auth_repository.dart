@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/supabase/supabase_client.dart';
+import '../../../core/utils/input_sanitizer.dart';
 import '../../../shared/models/user_model.dart';
 
 class AuthException implements Exception {
@@ -22,10 +24,12 @@ class AuthRepository {
 
   /// Returns true if [username] is available (no profile owns it).
   Future<bool> isUsernameAvailable(String username) async {
+    final cleaned = InputSanitizer.sanitizeUsername(username);
+    if (cleaned.isEmpty) return false;
     final result = await _db
         .from('profiles')
         .select('id')
-        .eq('username', username.toLowerCase())
+        .eq('username', cleaned)
         .limit(1)
         .maybeSingle();
     return result == null;
@@ -48,8 +52,15 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (!InputSanitizer.validateEmail(cleanEmail)) {
+      throw AuthException('Enter a valid email address.');
+    }
     try {
-      return await _auth.signInWithPassword(email: email, password: password);
+      return await _auth.signInWithPassword(
+        email: cleanEmail,
+        password: password,
+      );
     } on AuthApiException catch (e) {
       throw AuthException(_friendlyAuthError(e));
     } catch (_) {
@@ -66,13 +77,27 @@ class AuthRepository {
     required String username,
     String? displayName,
   }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (!InputSanitizer.validateEmail(cleanEmail)) {
+      throw AuthException('Enter a valid email address.');
+    }
+    final cleanUsername = InputSanitizer.sanitizeUsername(username);
+    if (cleanUsername.isEmpty) {
+      throw AuthException(
+        'Username must be 3–30 chars: letters, numbers, "_" or "." (no leading or repeating).',
+      );
+    }
+    final cleanDisplay = displayName == null
+        ? null
+        : InputSanitizer.sanitizeText(displayName, maxLength: 50);
     try {
       final response = await _auth.signUp(
-        email: email,
+        email: cleanEmail,
         password: password,
         data: {
-          'username': username.toLowerCase(),
-          if (displayName != null) 'display_name': displayName,
+          'username': cleanUsername,
+          if (cleanDisplay != null && cleanDisplay.isNotEmpty)
+            'display_name': cleanDisplay,
         },
       );
 
@@ -80,8 +105,11 @@ class AuthRepository {
       if (userId != null) {
         await _db.from('profiles').upsert({
           'id': userId,
-          'username': username.toLowerCase(),
-          'display_name': displayName ?? username,
+          'username': cleanUsername,
+          'display_name':
+              (cleanDisplay != null && cleanDisplay.isNotEmpty)
+                  ? cleanDisplay
+                  : cleanUsername,
         }, onConflict: 'id');
       }
 
@@ -96,10 +124,29 @@ class AuthRepository {
   }
 
   Future<void> sendPasswordReset(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (!InputSanitizer.validateEmail(cleanEmail)) {
+      throw AuthException('Enter a valid email address.');
+    }
     try {
-      await _auth.resetPasswordForEmail(email);
+      await _auth.resetPasswordForEmail(
+        cleanEmail,
+        redirectTo: AppConstants.passwordResetRedirect,
+      );
     } on AuthApiException catch (e) {
       throw AuthException(_friendlyAuthError(e));
+    }
+  }
+
+  /// Sets a new password using the temporary session established by the
+  /// recovery deep link. Call this from the reset-password screen.
+  Future<void> updatePasswordAfterRecovery(String newPassword) async {
+    try {
+      await _auth.updateUser(UserAttributes(password: newPassword));
+    } on AuthApiException catch (e) {
+      throw AuthException(_friendlyAuthError(e));
+    } catch (_) {
+      throw AuthException('Could not update password. Please try again.');
     }
   }
 

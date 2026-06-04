@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
@@ -87,8 +88,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             TextButton(
               onPressed: () {
-                if (newCtrl.text.length < 8) {
-                  setLocal(() => err = 'At least 8 characters.');
+                final policy = Validators.password(newCtrl.text);
+                if (policy != null) {
+                  setLocal(() => err = policy);
                   return;
                 }
                 if (newCtrl.text != confirmCtrl.text) {
@@ -136,7 +138,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (confirm != true || !mounted) return;
     await ref.read(authControllerProvider.notifier).signOut();
-    if (mounted) context.go('/login');
+    // Drop every user-scoped cache so the next user starts fresh.
+    clearUserScopedCaches(ref);
+    if (mounted) {
+      // `go` replaces the route stack on the active branch so the
+      // previous screens can't be popped back to.
+      context.go('/login');
+    }
   }
 
   Future<void> _deleteAccount() async {

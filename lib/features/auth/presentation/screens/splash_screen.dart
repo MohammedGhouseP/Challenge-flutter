@@ -8,8 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/supabase/supabase_client.dart';
 import '../../../../shared/widgets/gradient_text.dart';
+import '../providers/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -42,12 +44,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final onboardingDone = prefs.getBool(AppConstants.prefOnboardingDone) ?? false;
+    final onboardingDone =
+        prefs.getBool(AppConstants.prefOnboardingDone) ?? false;
 
     if (!mounted) return;
 
     if (SupabaseService.isAuthenticated) {
-      context.go('/home');
+      await PushNotificationService.registerForCurrentUser();
+      final landing =
+          await resolveAuthedLanding(ref.read(authRepositoryProvider));
+      if (!mounted) return;
+      context.go(landing);
     } else if (!onboardingDone) {
       context.go('/onboarding');
     } else {

@@ -10,6 +10,8 @@ import '../../../../shared/models/post_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../../../../shared/widgets/loading_widget.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../reports/data/reports_repository.dart';
+import '../../../reports/presentation/widgets/report_bottom_sheet.dart';
 import '../providers/home_provider.dart';
 
 class CommentBottomSheet extends ConsumerStatefulWidget {
@@ -17,8 +19,7 @@ class CommentBottomSheet extends ConsumerStatefulWidget {
   const CommentBottomSheet({super.key, required this.post});
 
   @override
-  ConsumerState<CommentBottomSheet> createState() =>
-      _CommentBottomSheetState();
+  ConsumerState<CommentBottomSheet> createState() => _CommentBottomSheetState();
 }
 
 class _CommentBottomSheetState extends ConsumerState<CommentBottomSheet> {
@@ -43,9 +44,7 @@ class _CommentBottomSheetState extends ConsumerState<CommentBottomSheet> {
   Future<void> _submit() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    final ok = await ref
-        .read(commentsProvider(widget.post).notifier)
-        .add(text);
+    final ok = await ref.read(commentsProvider(widget.post).notifier).add(text);
     if (!mounted) return;
     if (ok) {
       _controller.clear();
@@ -100,6 +99,7 @@ class _CommentBottomSheetState extends ConsumerState<CommentBottomSheet> {
                 child: _CommentList(
                   state: state,
                   scrollController: scrollController,
+                  commentsDisabled: widget.post.commentsDisabled,
                 ),
               ),
               const Divider(height: 1, color: AppColors.divider),
@@ -107,6 +107,7 @@ class _CommentBottomSheetState extends ConsumerState<CommentBottomSheet> {
                 controller: _controller,
                 focusNode: _focusNode,
                 isSending: state.isSending,
+                commentsDisabled: widget.post.commentsDisabled,
                 onSend: _submit,
               ),
             ],
@@ -120,8 +121,13 @@ class _CommentBottomSheetState extends ConsumerState<CommentBottomSheet> {
 class _CommentList extends ConsumerWidget {
   final CommentsState state;
   final ScrollController scrollController;
+  final bool commentsDisabled;
 
-  const _CommentList({required this.state, required this.scrollController});
+  const _CommentList({
+    required this.state,
+    required this.scrollController,
+    required this.commentsDisabled,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -143,10 +149,17 @@ class _CommentList extends ConsumerWidget {
               const Icon(Icons.chat_bubble_outline_rounded,
                   color: AppColors.muted, size: 48),
               const SizedBox(height: 12),
-              Text('No comments yet.',
-                  style: AppTextStyles.bodyMedium),
+              Text(
+                commentsDisabled ? 'Comments are off.' : 'No comments yet.',
+                style: AppTextStyles.bodyMedium,
+              ),
               const SizedBox(height: 4),
-              Text('Be the first!', style: AppTextStyles.bodySmall),
+              Text(
+                commentsDisabled
+                    ? 'Existing comments will still appear here.'
+                    : 'Be the first!',
+                style: AppTextStyles.bodySmall,
+              ),
             ],
           ),
         ),
@@ -175,52 +188,59 @@ class _CommentTile extends StatelessWidget {
     final author = comment.author;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GestureDetector(
-            onTap: () => _openProfile(context),
-            child: AvatarWidget(
-              avatarUrl: author?.avatarUrl,
-              fallbackText: author?.username,
-              size: 32,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: GestureDetector(
+      child: GestureDetector(
+        onLongPress: () => ReportBottomSheet.show(
+          context,
+          targetType: ReportTargetType.comment,
+          targetId: comment.id,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
               onTap: () => _openProfile(context),
-              behavior: HitTestBehavior.opaque,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      style: AppTextStyles.bodyMedium,
-                      children: [
-                        TextSpan(
-                          text: '@${author?.username ?? 'unknown'}  ',
-                          style: AppTextStyles.titleMedium,
-                        ),
-                        TextSpan(text: comment.content),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    Helpers.timeAgo(comment.createdAt),
-                    style: AppTextStyles.caption,
-                  ),
-                ],
+              child: AvatarWidget(
+                avatarUrl: author?.avatarUrl,
+                fallbackText: author?.username,
+                size: 32,
               ),
             ),
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.favorite_outline_rounded,
-                color: AppColors.muted, size: 18),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _openProfile(context),
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        style: AppTextStyles.bodyMedium,
+                        children: [
+                          TextSpan(
+                            text: '@${author?.username ?? 'unknown'}  ',
+                            style: AppTextStyles.titleMedium,
+                          ),
+                          TextSpan(text: comment.content),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      Helpers.timeAgo(comment.createdAt),
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () {},
+              icon: const Icon(Icons.favorite_outline_rounded,
+                  color: AppColors.muted, size: 18),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -230,18 +250,47 @@ class _CommentInput extends ConsumerWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool isSending;
+  final bool commentsDisabled;
   final VoidCallback onSend;
 
   const _CommentInput({
     required this.controller,
     required this.focusNode,
     required this.isSending,
+    required this.commentsDisabled,
     required this.onSend,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentProfileProvider).valueOrNull;
+    if (commentsDisabled) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          MediaQuery.of(context).viewInsets.bottom + 12,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            children: [
+              const Icon(
+                Icons.speaker_notes_off_outlined,
+                color: AppColors.muted,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Comments are turned off.',
+                style: AppTextStyles.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -273,8 +322,8 @@ class _CommentInput extends ConsumerWidget {
                       AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
                   filled: true,
                   fillColor: AppColors.surfaceVariant,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 10),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide.none,

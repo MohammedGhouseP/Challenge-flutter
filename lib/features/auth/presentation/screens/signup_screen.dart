@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../shared/widgets/password_strength_indicator.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_text.dart';
@@ -26,7 +27,20 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _confirm = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Rebuild on each keystroke so the password strength indicator
+    // updates in lock-step with what the user typed.
+    _password.addListener(_onPasswordChanged);
+  }
+
+  void _onPasswordChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _password.removeListener(_onPasswordChanged);
     _username.dispose();
     _email.dispose();
     _password.dispose();
@@ -104,11 +118,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 AppTextField(
                   controller: _password,
                   label: 'Password',
-                  hint: 'At least 8 characters',
+                  hint: '8+ chars, upper, number, symbol',
                   prefixIcon: Icons.lock_outline,
                   obscureText: true,
                   validator: Validators.password,
                 ),
+                PasswordStrengthIndicator(password: _password.text),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _confirm,

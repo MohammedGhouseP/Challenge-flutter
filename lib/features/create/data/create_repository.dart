@@ -7,8 +7,11 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/supabase/supabase_client.dart';
+import '../../../core/utils/input_sanitizer.dart';
+import '../../../core/utils/rate_limiter.dart';
 import '../../../shared/models/challenge_model.dart';
 import '../../../shared/models/post_model.dart';
+import '../../../shared/utils/search_utils.dart';
 
 class CreateException implements Exception {
   final String message;
@@ -41,11 +44,28 @@ class CreateRepository {
     final uid = _uid;
     if (uid == null) throw CreateException('Not signed in');
 
+    if (!InputSanitizer.validateFileSize(file, maxMB: 50)) {
+      throw CreateException('File is larger than 50MB');
+    }
+
     final ext = p.extension(file.path).toLowerCase().replaceFirst('.', '');
     final safeExt = ext.isEmpty ? (mediaType == 'video' ? 'mp4' : 'jpg') : ext;
+    if (!InputSanitizer.allowedMediaExts.contains(safeExt)) {
+      throw CreateException('Unsupported file type: .$safeExt');
+    }
+
+    final sniffedMime = lookupMimeType(file.path);
+    if (sniffedMime != null &&
+        !InputSanitizer.allowedMediaMimePrefixes
+            .any((p) => sniffedMime.startsWith(p))) {
+      throw CreateException('Unsupported file content type: $sniffedMime');
+    }
+
+    // Path is uid/<uuid>.<ext> — owner-folder satisfies storage RLS,
+    // UUID prevents user-controlled filenames from reaching storage.
     final path = '$uid/${_uuid.v4()}.$safeExt';
     final contentType =
-        lookupMimeType(file.path) ?? (mediaType == 'video' ? 'video/mp4' : 'image/jpeg');
+        sniffedMime ?? (mediaType == 'video' ? 'video/mp4' : 'image/jpeg');
 
     try {
       await _db.storage.from(_bucket).upload(
@@ -73,6 +93,7 @@ class CreateRepository {
     required List<String> mediaTypes,
     String? caption,
     String? challengeKeyword,
+    String? challengeDefinitionId,
     required PostVisibility visibility,
     bool commentsDisabled = false,
     String? location,
@@ -80,24 +101,28 @@ class CreateRepository {
     final uid = _uid;
     if (uid == null) throw CreateException('Not signed in');
 
-    String? keyword = challengeKeyword?.trim();
-    if (keyword != null && keyword.startsWith('#')) {
-      keyword = keyword.substring(1);
+    if (!RateLimiter.check(RateLimiter.actionCreatePost)) {
+      throw const RateLimitException();
     }
-    keyword = keyword?.toLowerCase().replaceAll(' ', '_');
+
+    String? keyword;
+    if (challengeKeyword != null && challengeKeyword.isNotEmpty) {
+      keyword = InputSanitizer.sanitizeChallengeKeyword(challengeKeyword);
+      if (keyword.isEmpty) {
+        throw CreateException(
+          'Challenge keyword must be 3–30 chars: letters, numbers, "_".',
+        );
+      }
+    }
     if (type == PostType.challenge && (keyword == null || keyword.isEmpty)) {
       throw CreateException('Challenge keyword is required');
     }
 
-    // The 'commentsDisabled' / 'location' columns aren't in the schema yet.
-    // We stash them into the caption as a lightweight prefix so the data
-    // round-trips, but the canonical insert avoids unknown columns.
-    String? composedCaption = caption?.trim();
-    if (location != null && location.trim().isNotEmpty) {
-      composedCaption =
-          '${(composedCaption ?? '').trim()} \u{1F4CD} ${location.trim()}'
-              .trim();
-    }
+    final cleanCaption =
+        caption == null ? null : InputSanitizer.sanitizeCaption(caption);
+    final cleanLocation = location == null
+        ? null
+        : InputSanitizer.sanitizeText(location, maxLength: 100);
 
     try {
       final row = await _db
@@ -105,11 +130,16 @@ class CreateRepository {
           .insert({
             'user_id': uid,
             'type': type.name,
-            'caption': composedCaption,
+            'caption': cleanCaption,
             'challenge_keyword': keyword,
+            'challenge_definition_id': challengeDefinitionId,
             'media_urls': mediaUrls,
             'media_types': mediaTypes,
             'visibility': visibility.name,
+            'comments_disabled': commentsDisabled,
+            'location': cleanLocation == null || cleanLocation.isEmpty
+                ? null
+                : cleanLocation,
           })
           .select('*, profiles:user_id (*)')
           .single();
@@ -127,12 +157,13 @@ class CreateRepository {
   // ------------------------------------------------------------------
 
   Future<ChallengeModel?> checkKeywordExists(String keyword) async {
-    final raw = keyword.trim().replaceFirst(RegExp(r'^#'), '');
+    final raw = InputSanitizer.sanitizeChallengeKeyword(keyword);
     if (raw.isEmpty) return null;
+    final safe = sanitizeSearchQuery(raw, maxLength: 30);
     final row = await _db
         .from('challenges')
         .select()
-        .ilike('keyword', raw)
+        .ilike('keyword', safe)
         .maybeSingle();
     if (row == null) return null;
     return ChallengeModel.fromJson(row);

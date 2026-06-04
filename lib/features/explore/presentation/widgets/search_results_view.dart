@@ -9,6 +9,10 @@ import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/challenge_model.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
+import '../../../challenges/data/challenge_models.dart' as structured_models;
+import '../../../challenges/providers/challenges_provider.dart'
+    as structured_providers;
+import '../../../challenges/widgets/challenge_discovery_widgets.dart';
 import '../providers/explore_provider.dart';
 
 class SearchResultsView extends ConsumerWidget {
@@ -18,48 +22,117 @@ class SearchResultsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final query = ref.watch(searchQueryProvider);
     final async = ref.watch(searchResultsProvider);
+    final structuredAsync =
+        ref.watch(structured_providers.challengeSearchProvider(query));
 
-    return async.when(
-      loading: () => const _SearchSkeleton(),
-      error: (e, _) => Padding(
+    if (async.isLoading || structuredAsync.isLoading) {
+      return const _SearchSkeleton();
+    }
+
+    final error = async.error ?? structuredAsync.error;
+    if (error != null) {
+      return Padding(
         padding: const EdgeInsets.all(32),
         child: Center(
-          child: Text('Search failed: $e',
-              style: AppTextStyles.bodyMedium),
+          child: Text(
+            'Search failed: $error',
+            style: AppTextStyles.bodyMedium,
+          ),
         ),
-      ),
-      data: (results) {
-        if (results.kind == SearchResultsKind.idle) {
-          return const SizedBox.shrink();
-        }
-        final empty = (results.kind == SearchResultsKind.users &&
-                results.users.isEmpty) ||
+      );
+    }
+
+    final results = async.valueOrNull ?? SearchResults.empty;
+    final structured = structuredAsync.valueOrNull ?? const [];
+    if (results.kind == SearchResultsKind.idle && structured.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final legacyEmpty =
+        (results.kind == SearchResultsKind.users && results.users.isEmpty) ||
             (results.kind == SearchResultsKind.hashtags &&
                 results.hashtags.isEmpty);
-        if (empty) return _Empty(query: query);
+    if (structured.isEmpty && legacyEmpty) return _Empty(query: query);
 
-        if (results.kind == SearchResultsKind.hashtags) {
-          return ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: results.hashtags.length,
-            separatorBuilder: (_, __) =>
-                const Divider(height: 1, color: AppColors.divider),
-            itemBuilder: (_, i) => _HashtagRow(challenge: results.hashtags[i]),
-          );
-        }
+    return ListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        for (final challenge in structured) ...[
+          _StructuredChallengeRow(challenge: challenge),
+          const Divider(height: 1, color: AppColors.divider),
+        ],
+        if (results.kind == SearchResultsKind.hashtags)
+          for (final challenge in results.hashtags) ...[
+            _HashtagRow(challenge: challenge),
+            const Divider(height: 1, color: AppColors.divider),
+          ],
+        if (results.kind == SearchResultsKind.users)
+          for (final user in results.users) ...[
+            _UserRow(user: user),
+            const Divider(height: 1, color: AppColors.divider),
+          ],
+      ],
+    );
+  }
+}
 
-        return ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: results.users.length,
-          separatorBuilder: (_, __) =>
-              const Divider(height: 1, color: AppColors.divider),
-          itemBuilder: (_, i) => _UserRow(user: results.users[i]),
-        );
-      },
+class _StructuredChallengeRow extends StatelessWidget {
+  final structured_models.ChallengeDefinitionModel challenge;
+
+  const _StructuredChallengeRow({required this.challenge});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: () => context.push('/challenges/${challenge.id}'),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: challenge.coverUrl == null || challenge.coverUrl!.isEmpty
+              ? Container(
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.primaryGradient,
+                  ),
+                  child: const Icon(
+                    Icons.emoji_events_outlined,
+                    color: Colors.white,
+                  ),
+                )
+              : Image.network(
+                  challenge.coverUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: AppColors.surfaceVariant,
+                    child: const Icon(
+                      Icons.broken_image_outlined,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
+        ),
+      ),
+      title: Text(
+        challenge.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.titleMedium,
+      ),
+      subtitle: Text(
+        '#${challenge.hashtagKeyword ?? challenge.hashtag} - '
+        '${Helpers.formatCount(challenge.participantCount)} joined - '
+        '${challengeTimeLabel(challenge)}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.bodySmall,
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: AppColors.muted,
+      ),
     );
   }
 }
@@ -83,8 +156,7 @@ class _HashtagRow extends StatelessWidget {
         child: const Icon(Icons.emoji_events_rounded,
             color: Colors.white, size: 22),
       ),
-      title: Text('#${challenge.keyword}',
-          style: AppTextStyles.titleMedium),
+      title: Text('#${challenge.keyword}', style: AppTextStyles.titleMedium),
       subtitle: Text(
         '${Helpers.formatCount(challenge.participantCount)} joined',
         style: AppTextStyles.bodySmall,
@@ -178,8 +250,7 @@ class _FollowButton extends StatelessWidget {
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.muted),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.muted),
                   ),
                 )
               : Text('Following',
@@ -209,8 +280,7 @@ class _FollowButton extends StatelessWidget {
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
                   : Text('Follow',

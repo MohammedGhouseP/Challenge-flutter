@@ -6,9 +6,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/supabase/supabase_client.dart';
+import '../../../core/utils/input_sanitizer.dart';
+import '../../../core/utils/rate_limiter.dart';
 import '../../../shared/models/notification_model.dart';
 import '../../../shared/models/post_model.dart';
 import '../../../shared/models/user_model.dart';
+import '../../../shared/utils/search_utils.dart';
 
 class ProfileException implements Exception {
   final String message;
@@ -44,10 +47,12 @@ class ProfileRepository {
 
   Future<bool> isUsernameAvailable(String username,
       {required String currentUserId}) async {
+    final cleaned = InputSanitizer.sanitizeUsername(username);
+    if (cleaned.isEmpty) return false;
     final row = await _db
         .from('profiles')
         .select('id')
-        .ilike('username', username.trim())
+        .ilike('username', sanitizeSearchQuery(cleaned))
         .neq('id', currentUserId)
         .maybeSingle();
     return row == null;
@@ -69,9 +74,22 @@ class ProfileRepository {
     }
 
     final patch = <String, dynamic>{};
-    if (displayName != null) patch['display_name'] = displayName.trim();
-    if (bio != null) patch['bio'] = bio.trim();
-    if (username != null) patch['username'] = username.trim().toLowerCase();
+    if (displayName != null) {
+      patch['display_name'] =
+          InputSanitizer.sanitizeText(displayName, maxLength: 50);
+    }
+    if (bio != null) {
+      patch['bio'] = InputSanitizer.sanitizeText(bio, maxLength: 160);
+    }
+    if (username != null) {
+      final cleaned = InputSanitizer.sanitizeUsername(username);
+      if (cleaned.isEmpty) {
+        throw ProfileException(
+          'Username must be 3–30 chars: letters, numbers, "_" or "." (no leading or repeating).',
+        );
+      }
+      patch['username'] = cleaned;
+    }
     if (avatarUrl != null) patch['avatar_url'] = avatarUrl;
     if (isPrivate != null) patch['is_private'] = isPrivate;
 
@@ -91,10 +109,21 @@ class ProfileRepository {
   }
 
   Future<String> _uploadAvatar(String uid, File file) async {
+    if (!InputSanitizer.validateFileSize(file, maxMB: 10)) {
+      throw ProfileException('Avatar must be smaller than 10MB');
+    }
     final ext = p.extension(file.path).toLowerCase().replaceFirst('.', '');
     final safeExt = ext.isEmpty ? 'jpg' : ext;
+    const allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'];
+    if (!allowed.contains(safeExt)) {
+      throw ProfileException('Avatar must be an image');
+    }
+    final sniffed = lookupMimeType(file.path);
+    if (sniffed != null && !sniffed.startsWith('image/')) {
+      throw ProfileException('Avatar must be an image');
+    }
     final path = '$uid/avatar.$safeExt';
-    final contentType = lookupMimeType(file.path) ?? 'image/jpeg';
+    final contentType = sniffed ?? 'image/jpeg';
 
     try {
       await _db.storage.from(_avatarBucket).upload(
@@ -176,6 +205,10 @@ class ProfileRepository {
     if (uid == null) throw ProfileException('Not signed in');
     if (uid == targetUserId) return false;
 
+    if (!RateLimiter.check(RateLimiter.actionFollowUser)) {
+      throw const RateLimitException();
+    }
+
     final existing = await _db
         .from('follows')
         .select('id')
@@ -202,6 +235,41 @@ class ProfileRepository {
     return true;
   }
 
+  Future<bool> unfollowUser(String targetUserId) async {
+    final uid = _uid;
+    if (uid == null) throw ProfileException('Not signed in');
+    if (uid == targetUserId) return false;
+
+    final existing = await _db
+        .from('follows')
+        .select('id')
+        .eq('follower_id', uid)
+        .eq('following_id', targetUserId)
+        .maybeSingle();
+
+    if (existing == null) return false;
+
+    await _db.from('follows').delete().eq('id', existing['id'] as String);
+    return true;
+  }
+
+  Future<void> blockUser(String targetUserId) async {
+    final uid = _uid;
+    if (uid == null) throw ProfileException('Not signed in');
+    if (uid == targetUserId) {
+      throw ProfileException('You cannot block yourself');
+    }
+
+    try {
+      await _db
+          .from('blocks')
+          .insert({'blocker_id': uid, 'blocked_id': targetUserId});
+    } on PostgrestException catch (e) {
+      if (e.code == '23505') return;
+      throw ProfileException(e.message);
+    }
+  }
+
   // ------------------------------------------------------------------
   // NOTIFICATIONS
   // ------------------------------------------------------------------
@@ -215,9 +283,7 @@ class ProfileRepository {
         .eq('recipient_id', uid)
         .order('created_at', ascending: false)
         .limit(limit);
-    return rows
-        .map((r) => NotificationModel.fromJson(_normalize(r)))
-        .toList();
+    return rows.map((r) => NotificationModel.fromJson(_normalize(r))).toList();
   }
 
   Future<Map<String, PostModel>> fetchPostsByIds(Iterable<String> ids) async {

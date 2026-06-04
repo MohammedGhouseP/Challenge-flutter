@@ -1,7 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
+import '../../../../core/utils/secure_storage_service.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../shared/models/user_model.dart';
+import '../../../admin/presentation/providers/admin_provider.dart';
+import '../../../admin/presentation/providers/reports_provider.dart';
+import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../challenges/providers/challenges_provider.dart' as structured;
+import '../../../explore/presentation/providers/explore_provider.dart';
+import '../../../home/presentation/providers/home_provider.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../../data/auth_repository.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -35,7 +45,8 @@ class AuthControllerState {
 
   const AuthControllerState({this.loading = false, this.error});
 
-  AuthControllerState copyWith({bool? loading, String? error, bool clearError = false}) {
+  AuthControllerState copyWith(
+      {bool? loading, String? error, bool clearError = false}) {
     return AuthControllerState(
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
@@ -51,6 +62,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
     state = state.copyWith(loading: true, clearError: true);
     try {
       await _repo.signIn(email: email.trim(), password: password);
+      await PushNotificationService.registerForCurrentUser();
       state = const AuthControllerState();
       return true;
     } on AuthException catch (e) {
@@ -79,6 +91,7 @@ class AuthController extends StateNotifier<AuthControllerState> {
         username: username.trim(),
         displayName: username.trim(),
       );
+      await PushNotificationService.registerForCurrentUser();
       state = const AuthControllerState();
       return true;
     } on AuthException catch (e) {
@@ -103,7 +116,48 @@ class AuthController extends StateNotifier<AuthControllerState> {
     }
   }
 
-  Future<void> signOut() => _repo.signOut();
+  /// Sets the new password using the recovery session. Returns true on
+  /// success so the screen can navigate / show a snackbar.
+  Future<bool> updatePasswordAfterRecovery(String newPassword) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _repo.updatePasswordAfterRecovery(newPassword);
+      state = const AuthControllerState();
+      return true;
+    } on AuthException catch (e) {
+      state = AuthControllerState(error: e.message);
+      return false;
+    } finally {
+      if (state.loading) state = state.copyWith(loading: false);
+    }
+  }
+
+  /// Full-power logout. Sign out of Supabase, wipe secure storage,
+  /// drop sensitive SharedPreferences keys, and let the caller
+  /// invalidate Riverpod providers + reset navigation.
+  Future<void> signOut() async {
+    await PushNotificationService.unregisterCurrentUser();
+    try {
+      await _repo.signOut();
+    } catch (_) {
+      // Ignore — we still want to clear local state below.
+    }
+    try {
+      await SecureStorageService.clear();
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // Drop anything that could be PII-adjacent. Keep purely-UI
+      // prefs (theme, onboarding) so the experience doesn't reset.
+      final keys = prefs.getKeys().where((k) =>
+          k.startsWith('user_') ||
+          k.startsWith('cache_') ||
+          k.startsWith('draft_'));
+      for (final k in keys) {
+        await prefs.remove(k);
+      }
+    } catch (_) {}
+  }
 
   void clearError() => state = state.copyWith(clearError: true);
 }
@@ -112,3 +166,60 @@ final authControllerProvider =
     StateNotifierProvider<AuthController, AuthControllerState>((ref) {
   return AuthController(ref.watch(authRepositoryProvider));
 });
+
+/// Drops every user-scoped cache so the next user signing in on the
+/// same device can't briefly see the previous user's feed, chats, or
+/// notifications. Call after [AuthController.signOut].
+void clearUserScopedCaches(WidgetRef ref) {
+  // Profile
+  ref.invalidate(myProfileProvider);
+  ref.invalidate(notificationsProvider);
+  ref.invalidate(unreadNotificationCountProvider);
+  // Home feed
+  ref.invalidate(feedPostsProvider);
+  ref.invalidate(challengesBarProvider);
+  // Explore
+  ref.invalidate(explorePostsProvider);
+  ref.invalidate(trendingChallengesProvider);
+  ref.invalidate(growingChallengesProvider);
+  ref.invalidate(searchQueryProvider);
+  // Chat
+  ref.invalidate(chatListProvider);
+  ref.invalidate(unreadCountProvider);
+  // Structured challenges
+  ref.invalidate(structured.discoverableChallengesProvider);
+  ref.invalidate(structured.unifiedChallengesProvider);
+  ref.invalidate(structured.trendingChallengesProvider);
+  ref.invalidate(structured.challengeSearchProvider);
+  ref.invalidate(structured.challengeDetailProvider);
+  ref.invalidate(structured.challengeParticipantsProvider);
+  ref.invalidate(structured.myChallengeParticipantProvider);
+  ref.invalidate(structured.challengeSubmissionsProvider);
+  ref.invalidate(structured.challengeVotesProvider);
+  ref.invalidate(structured.challengeCallsProvider);
+  ref.invalidate(structured.linkedHashtagPostsProvider);
+  ref.invalidate(structured.joinChallengeProvider);
+  ref.invalidate(structured.submitProofProvider);
+  ref.invalidate(structured.createChallengeProvider);
+  // Admin
+  ref.invalidate(adminUsersProvider);
+  ref.invalidate(adminChallengesProvider);
+  ref.invalidate(adminBlockedKeywordsProvider);
+  ref.invalidate(adminLogsProvider);
+  ref.invalidate(reportsProvider);
+  ref.invalidate(pendingReportsCountProvider);
+}
+
+/// Resolves the right landing route after a successful auth event.
+/// Admins go to `/admin`; everyone else goes to `/home`. Falls back to
+/// `/home` if the profile lookup fails — the redirect inside go_router
+/// already protects unauthenticated access, so a fallback is safe.
+Future<String> resolveAuthedLanding(AuthRepository repo) async {
+  try {
+    final profile = await repo.fetchCurrentProfile();
+    if (profile?.isAdmin == true) return '/admin';
+  } catch (_) {
+    // Network blip or profile missing — default landing.
+  }
+  return '/home';
+}

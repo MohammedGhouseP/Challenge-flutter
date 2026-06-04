@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/constants/app_colors.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'core/supabase/supabase_client.dart';
 
 Future<void> main() async {
@@ -29,6 +30,7 @@ Future<void> main() async {
   ));
 
   await SupabaseService.initialize();
+  await PushNotificationService.initialize();
 
   runApp(const ProviderScope(child: ChallengeApp()));
 }

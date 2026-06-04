@@ -46,13 +46,11 @@ class CreateTypeSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('Create',
-                      style: AppTextStyles.headingMedium),
+                  child: Text('Create', style: AppTextStyles.headingMedium),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded,
-                      color: AppColors.muted),
+                  icon: const Icon(Icons.close_rounded, color: AppColors.muted),
                 ),
               ],
             ),
@@ -74,7 +72,18 @@ class CreateTypeSheet extends StatelessWidget {
             _OptionCard(
               icon: '🏆',
               title: 'Start a Challenge',
-              subtitle: 'Launch a new challenge or join an existing one.',
+              subtitle: 'Set rules, a deadline, proof type, and voting.',
+              variant: _CardVariant.challenge,
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/challenges/create');
+              },
+            ),
+            const SizedBox(height: 12),
+            _OptionCard(
+              icon: '#',
+              title: 'Post to a Hashtag Challenge',
+              subtitle: 'Use the original lightweight challenge-post flow.',
               variant: _CardVariant.challenge,
               onTap: () {
                 Navigator.pop(context);

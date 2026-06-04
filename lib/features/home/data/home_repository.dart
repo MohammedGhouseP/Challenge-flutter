@@ -2,6 +2,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/supabase/supabase_client.dart';
+import '../../../core/utils/input_sanitizer.dart';
+import '../../../core/utils/rate_limiter.dart';
 import '../../../shared/models/challenge_model.dart';
 import '../../../shared/models/comment_model.dart';
 import '../../../shared/models/post_model.dart';
@@ -59,6 +61,10 @@ class HomeRepository {
     final uid = _uid;
     if (uid == null) throw Exception('Not signed in');
 
+    if (!RateLimiter.check(RateLimiter.actionLikePost)) {
+      throw const RateLimitException();
+    }
+
     final existing = await _db
         .from('likes')
         .select('id')
@@ -112,12 +118,21 @@ class HomeRepository {
     final uid = _uid;
     if (uid == null) throw Exception('Not signed in');
 
+    if (!RateLimiter.check(RateLimiter.actionAddComment)) {
+      throw const RateLimitException();
+    }
+
+    final cleanContent = InputSanitizer.sanitizeText(content, maxLength: 500);
+    if (cleanContent.isEmpty) {
+      throw Exception('Comment cannot be empty');
+    }
+
     final row = await _db
         .from('comments')
         .insert({
           'user_id': uid,
           'post_id': postId,
-          'content': content.trim(),
+          'content': cleanContent,
         })
         .select('*, profiles:user_id (*)')
         .single();
@@ -159,9 +174,12 @@ class HomeRepository {
     final uid = _uid;
     if (uid == null) throw Exception('Not signed in');
 
-    var k = keyword.trim();
-    if (k.startsWith('#')) k = k.substring(1);
-    k = k.replaceAll(' ', '_');
+    final k = InputSanitizer.sanitizeChallengeKeyword(keyword);
+    if (k.isEmpty) {
+      throw Exception(
+        'Challenge keyword must be 3–30 chars: letters, numbers, "_".',
+      );
+    }
 
     final row = await _db
         .from('posts')

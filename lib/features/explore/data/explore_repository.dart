@@ -1,9 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_client.dart';
+import '../../../core/utils/input_sanitizer.dart';
+import '../../../core/utils/rate_limiter.dart';
 import '../../../shared/models/challenge_model.dart';
 import '../../../shared/models/post_model.dart';
 import '../../../shared/models/user_model.dart';
+import '../../../shared/utils/search_utils.dart';
 
 class ExploreRepository {
   ExploreRepository();
@@ -36,17 +39,16 @@ class ExploreRepository {
     int offset = 0,
     int limit = 21,
   }) async {
+    final safeKeyword = sanitizeSearchQuery(keyword);
     final rows = await _db
         .from('posts')
         .select('*, profiles:user_id (*)')
         .eq('type', 'challenge')
-        .ilike('challenge_keyword', keyword)
+        .ilike('challenge_keyword', safeKeyword)
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
 
-    return rows
-        .map((r) => PostModel.fromJson(_normalizeProfiles(r)))
-        .toList();
+    return rows.map((r) => PostModel.fromJson(_normalizeProfiles(r))).toList();
   }
 
   Future<List<PostModel>> fetchSimilarPosts(
@@ -55,12 +57,12 @@ class ExploreRepository {
     int limit = 20,
   }) async {
     // Challenge → match by keyword.
-    if (source.type == PostType.challenge &&
-        source.challengeKeyword != null) {
+    if (source.type == PostType.challenge && source.challengeKeyword != null) {
+      final safeKeyword = sanitizeSearchQuery(source.challengeKeyword!);
       final rows = await _db
           .from('posts')
           .select('*, profiles:user_id (*)')
-          .ilike('challenge_keyword', source.challengeKeyword!)
+          .ilike('challenge_keyword', safeKeyword)
           .neq('id', source.id)
           .order('created_at', ascending: false)
           .range(offset, offset + limit - 1);
@@ -73,7 +75,7 @@ class ExploreRepository {
     final hashtags = _extractHashtags(source.caption ?? '');
     final filters = <String>[
       'user_id.eq.${source.userId}',
-      ...hashtags.map((h) => 'caption.ilike.%23$h%'), // %23 == '#'
+      ...hashtags.map((h) => 'caption.ilike.%23${sanitizeSearchQuery(h)}%'),
     ];
 
     final builder = _db
@@ -85,9 +87,7 @@ class ExploreRepository {
     final rows = await builder
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
-    return rows
-        .map((r) => PostModel.fromJson(_normalizeProfiles(r)))
-        .toList();
+    return rows.map((r) => PostModel.fromJson(_normalizeProfiles(r))).toList();
   }
 
   // ------------------------------------------------------------------
@@ -115,21 +115,23 @@ class ExploreRepository {
   }
 
   Future<ChallengeModel?> fetchChallengeByKeyword(String keyword) async {
+    final safeKeyword = sanitizeSearchQuery(keyword);
     final row = await _db
         .from('challenges')
         .select()
-        .ilike('keyword', keyword)
+        .ilike('keyword', safeKeyword)
         .maybeSingle();
     if (row == null) return null;
     return ChallengeModel.fromJson(row);
   }
 
   Future<int> countChallengePosts(String keyword) async {
+    final safeKeyword = sanitizeSearchQuery(keyword);
     final rows = await _db
         .from('posts')
         .select('id')
         .eq('type', 'challenge')
-        .ilike('challenge_keyword', keyword)
+        .ilike('challenge_keyword', safeKeyword)
         .count(CountOption.exact);
     return rows.count;
   }
@@ -139,8 +141,14 @@ class ExploreRepository {
   // ------------------------------------------------------------------
 
   Future<List<UserModel>> searchUsers(String query, {int limit = 10}) async {
-    if (query.trim().isEmpty) return const [];
-    final pattern = '%${query.trim()}%';
+    final cleaned = InputSanitizer.sanitizeText(query, maxLength: 60);
+    if (cleaned.isEmpty) return const [];
+    if (!RateLimiter.check(RateLimiter.actionSearch)) {
+      throw const RateLimitException();
+    }
+    final safe = sanitizeSearchQuery(cleaned);
+    if (safe.isEmpty) return const [];
+    final pattern = '%$safe%';
     final rows = await _db
         .from('profiles')
         .select()
@@ -151,7 +159,12 @@ class ExploreRepository {
 
   Future<List<ChallengeModel>> searchHashtags(String query,
       {int limit = 20}) async {
-    final raw = query.trim().replaceFirst(RegExp(r'^#'), '');
+    var raw = query.trim();
+    if (raw.startsWith('#')) raw = raw.substring(1);
+    raw = sanitizeSearchQuery(
+      InputSanitizer.sanitizeText(raw, maxLength: 30),
+      maxLength: 30,
+    );
     if (raw.isEmpty) return const [];
     final rows = await _db
         .from('challenges')
@@ -183,6 +196,10 @@ class ExploreRepository {
     final uid = _uid;
     if (uid == null) throw Exception('Not signed in');
     if (uid == otherUserId) return false;
+
+    if (!RateLimiter.check(RateLimiter.actionFollowUser)) {
+      throw const RateLimitException();
+    }
 
     final existing = await _db
         .from('follows')

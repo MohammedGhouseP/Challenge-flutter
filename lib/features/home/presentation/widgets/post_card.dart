@@ -71,8 +71,9 @@ class PostCard extends ConsumerWidget {
             post: post,
             onComment: () => _onComment(context),
             onShare: () => _onShare(context),
-            onSendAsChallenge:
-                post.type == PostType.post ? () => _onSendAsChallenge(context) : null,
+            onSendAsChallenge: post.type == PostType.post
+                ? () => _onSendAsChallenge(context)
+                : null,
           ),
           if (post.caption != null && post.caption!.trim().isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -97,13 +98,17 @@ class _CommentPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (post.commentsCount == 0) return const SizedBox.shrink();
+    if (post.commentsCount == 0 && !post.commentsDisabled) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: GestureDetector(
         onTap: onTap,
         child: Text(
-          'View all ${Helpers.formatCount(post.commentsCount)} comments',
+          post.commentsDisabled && post.commentsCount == 0
+              ? 'Comments are off'
+              : 'View all ${Helpers.formatCount(post.commentsCount)} comments',
           style: AppTextStyles.bodySmall.copyWith(color: AppColors.muted),
         ),
       ),

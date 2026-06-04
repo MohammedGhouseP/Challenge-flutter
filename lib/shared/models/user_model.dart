@@ -11,6 +11,10 @@ class UserModel {
   final int followingCount;
   final DateTime? lastActiveAt;
   final DateTime createdAt;
+  final bool isAdmin;
+  final bool isBanned;
+  final String? bannedReason;
+  final DateTime? bannedAt;
 
   const UserModel({
     required this.id,
@@ -25,6 +29,10 @@ class UserModel {
     this.followingCount = 0,
     this.lastActiveAt,
     required this.createdAt,
+    this.isAdmin = false,
+    this.isBanned = false,
+    this.bannedReason,
+    this.bannedAt,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -42,6 +50,12 @@ class UserModel {
             ? DateTime.parse(json['last_active_at'] as String)
             : null,
         createdAt: DateTime.parse(json['created_at'] as String),
+        isAdmin: (json['is_admin'] as bool?) ?? false,
+        isBanned: (json['is_banned'] as bool?) ?? false,
+        bannedReason: json['banned_reason'] as String?,
+        bannedAt: json['banned_at'] != null
+            ? DateTime.parse(json['banned_at'] as String)
+            : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -57,6 +71,10 @@ class UserModel {
         'following_count': followingCount,
         'last_active_at': lastActiveAt?.toIso8601String(),
         'created_at': createdAt.toIso8601String(),
+        'is_admin': isAdmin,
+        'is_banned': isBanned,
+        'banned_reason': bannedReason,
+        'banned_at': bannedAt?.toIso8601String(),
       };
 
   UserModel copyWith({
@@ -70,6 +88,10 @@ class UserModel {
     int? followersCount,
     int? followingCount,
     DateTime? lastActiveAt,
+    bool? isAdmin,
+    bool? isBanned,
+    String? bannedReason,
+    DateTime? bannedAt,
   }) =>
       UserModel(
         id: id,
@@ -84,5 +106,9 @@ class UserModel {
         followingCount: followingCount ?? this.followingCount,
         lastActiveAt: lastActiveAt ?? this.lastActiveAt,
         createdAt: createdAt,
+        isAdmin: isAdmin ?? this.isAdmin,
+        isBanned: isBanned ?? this.isBanned,
+        bannedReason: bannedReason ?? this.bannedReason,
+        bannedAt: bannedAt ?? this.bannedAt,
       );
 }

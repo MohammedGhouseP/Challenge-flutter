@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
 
 class PostGridTile extends StatefulWidget {
@@ -39,8 +40,8 @@ class _PostGridTileState extends State<PostGridTile>
   Widget build(BuildContext context) {
     final post = widget.post;
     final url = post.mediaUrls.isNotEmpty ? post.mediaUrls.first : null;
-    final isVideo = post.mediaTypes.isNotEmpty &&
-        post.mediaTypes.first == MediaType.video;
+    final isVideo =
+        post.mediaTypes.isNotEmpty && post.mediaTypes.first == MediaType.video;
     final isMulti = post.mediaUrls.length > 1;
     final isChallenge = post.type == PostType.challenge;
 
@@ -67,8 +68,20 @@ class _PostGridTileState extends State<PostGridTile>
                   ),
                 )
               else
-                Container(color: AppColors.surfaceVariant),
-
+                Container(
+                  color: AppColors.surfaceVariant,
+                  padding: const EdgeInsets.all(10),
+                  alignment: Alignment.center,
+                  child: Text(
+                    post.caption?.trim().isNotEmpty == true
+                        ? post.caption!.trim()
+                        : 'Text proof',
+                    textAlign: TextAlign.center,
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption,
+                  ),
+                ),
               if (isChallenge)
                 const Positioned(
                   top: 6,

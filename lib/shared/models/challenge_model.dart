@@ -7,6 +7,9 @@ class ChallengeModel {
   final ChallengeStage stage;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final bool isStopped;
+  final String? stoppedReason;
+  final DateTime? stoppedAt;
 
   const ChallengeModel({
     required this.id,
@@ -15,6 +18,9 @@ class ChallengeModel {
     this.stage = ChallengeStage.growing,
     required this.createdAt,
     required this.updatedAt,
+    this.isStopped = false,
+    this.stoppedReason,
+    this.stoppedAt,
   });
 
   factory ChallengeModel.fromJson(Map<String, dynamic> json) => ChallengeModel(
@@ -24,6 +30,11 @@ class ChallengeModel {
         stage: _stageFromString(json['stage'] as String? ?? 'growing'),
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
+        isStopped: (json['is_stopped'] as bool?) ?? false,
+        stoppedReason: json['stopped_reason'] as String?,
+        stoppedAt: json['stopped_at'] != null
+            ? DateTime.parse(json['stopped_at'] as String)
+            : null,
       );
 
   static ChallengeStage _stageFromString(String s) => ChallengeStage.values

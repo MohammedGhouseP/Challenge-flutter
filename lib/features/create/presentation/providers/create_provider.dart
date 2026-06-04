@@ -136,10 +136,23 @@ class CreateController extends StateNotifier<CreateState> {
   static const _maxBytes = 50 * 1024 * 1024; // 50 MB
   static const _maxPostMedia = 10;
   static const _imageExts = {
-    'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'bmp',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'heic',
+    'heif',
+    'bmp',
   };
   static const _videoExts = {
-    'mp4', 'mov', 'm4v', 'webm', '3gp', 'avi', 'mkv',
+    'mp4',
+    'mov',
+    'm4v',
+    'webm',
+    '3gp',
+    'avi',
+    'mkv',
   };
 
   // ---- initialisation -----------------------------------------------
@@ -152,10 +165,9 @@ class CreateController extends StateNotifier<CreateState> {
     final media = <PickedMedia>[];
     if (prefilledMediaUrls != null) {
       for (final url in prefilledMediaUrls) {
-        final ext = p.extension(url).toLowerCase().replaceFirst('.', '');
         media.add(PickedMedia(
           remoteUrl: url,
-          mediaType: (ext == 'mp4' || ext == 'mov') ? MediaType.video : MediaType.image,
+          mediaType: _mediaTypeForRemoteUrl(url),
         ));
       }
     }
@@ -232,9 +244,8 @@ class CreateController extends StateNotifier<CreateState> {
       final classified = await _classify(f, inferVideo: inferVideo);
       if (classified == null) {
         final ext = p.extension(f.path).toLowerCase().replaceFirst('.', '');
-        rejected.add(ext.isEmpty
-            ? p.basename(f.path)
-            : '${p.basename(f.path)} (.$ext)');
+        rejected.add(
+            ext.isEmpty ? p.basename(f.path) : '${p.basename(f.path)} (.$ext)');
         continue;
       }
 
@@ -308,10 +319,9 @@ class CreateController extends StateNotifier<CreateState> {
     // 3. Sniff the first 16 bytes and ask the mime package — recognises
     // JPEG/PNG/GIF/WebP/HEIC/MP4/MOV/WebM signatures.
     try {
-      final header =
-          await File(f.path).openRead(0, 16).first.timeout(
-                const Duration(seconds: 2),
-              );
+      final header = await File(f.path).openRead(0, 16).first.timeout(
+            const Duration(seconds: 2),
+          );
       final sniffed = lookupMimeType(f.path, headerBytes: header);
       if (sniffed != null) {
         if (sniffed.startsWith('video/')) return MediaType.video;
@@ -334,6 +344,14 @@ class CreateController extends StateNotifier<CreateState> {
     } catch (_) {
       return null;
     }
+  }
+
+  static MediaType _mediaTypeForRemoteUrl(String url) {
+    final parsed = Uri.tryParse(url);
+    final path =
+        (parsed?.path.isNotEmpty == true ? parsed!.path : url).toLowerCase();
+    final ext = p.extension(path).replaceFirst('.', '');
+    return _videoExts.contains(ext) ? MediaType.video : MediaType.image;
   }
 
   void removeMedia(int index) {
@@ -367,13 +385,14 @@ class CreateController extends StateNotifier<CreateState> {
       state = state.copyWith(caption: value, clearValidation: true);
 
   void setKeyword(String value) {
-    final cleaned =
-        value.replaceFirst(RegExp(r'^#'), '').toLowerCase().replaceAll(' ', '_');
+    final cleaned = value
+        .replaceFirst(RegExp(r'^#'), '')
+        .toLowerCase()
+        .replaceAll(' ', '_');
     state = state.copyWith(challengeKeyword: cleaned, clearValidation: true);
   }
 
-  void setVisibility(PostVisibility v) =>
-      state = state.copyWith(visibility: v);
+  void setVisibility(PostVisibility v) => state = state.copyWith(visibility: v);
 
   void toggleCommentsDisabled() =>
       state = state.copyWith(commentsDisabled: !state.commentsDisabled);
@@ -427,8 +446,7 @@ class CreateController extends StateNotifier<CreateState> {
           uploaded.add(m.remoteUrl!);
           types.add(m.mediaType.name);
         } else {
-          final result =
-              await _repo.uploadOne(m.asFile!, m.mediaType.name);
+          final result = await _repo.uploadOne(m.asFile!, m.mediaType.name);
           uploaded.add(result.url);
           types.add(result.mediaType);
         }
@@ -454,7 +472,8 @@ class CreateController extends StateNotifier<CreateState> {
       );
       return created;
     } on CreateException catch (e) {
-      state = state.copyWith(status: UploadStatus.error, errorMessage: e.message);
+      state =
+          state.copyWith(status: UploadStatus.error, errorMessage: e.message);
       return null;
     } catch (e) {
       state = state.copyWith(

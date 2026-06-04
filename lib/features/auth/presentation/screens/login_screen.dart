@@ -40,7 +40,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
     if (!mounted) return;
     if (ok) {
-      context.go('/home');
+      final landing =
+          await resolveAuthedLanding(ref.read(authRepositoryProvider));
+      if (!mounted) return;
+      context.go(landing);
     } else {
       final err = ref.read(authControllerProvider).error;
       if (err != null) Helpers.snack(context, err, isError: true);

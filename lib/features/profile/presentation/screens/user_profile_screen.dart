@@ -9,6 +9,10 @@ import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/post_model.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../explore/presentation/providers/explore_provider.dart';
+import '../../../home/presentation/providers/home_provider.dart';
+import '../../../reports/data/reports_repository.dart';
+import '../../../reports/presentation/widgets/report_bottom_sheet.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_posts_tab.dart';
@@ -40,10 +44,16 @@ class UserProfileScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         title: async.maybeWhen(
-          data: (u) => Text('@${u.username}',
-              style: AppTextStyles.headingSmall),
+          data: (u) =>
+              Text('@${u.username}', style: AppTextStyles.headingSmall),
           orElse: () => const SizedBox.shrink(),
         ),
+        actions: [
+          async.maybeWhen(
+            data: (user) => _ProfileOverflowMenu(user: user),
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
       ),
       body: async.when(
         loading: () => const Center(
@@ -59,6 +69,87 @@ class UserProfileScreen extends ConsumerWidget {
         ),
         data: (user) => _Body(user: user),
       ),
+    );
+  }
+}
+
+enum _ProfileAction { report, block }
+
+class _ProfileOverflowMenu extends ConsumerWidget {
+  final UserModel user;
+  const _ProfileOverflowMenu({required this.user});
+
+  Future<void> _block(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title:
+            Text('Block @${user.username}?', style: AppTextStyles.headingSmall),
+        content: Text(
+          'You will stop seeing each other\'s posts. They will not be able to view your profile.',
+          style: AppTextStyles.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child:
+                const Text('Block', style: TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(profileRepositoryProvider).blockUser(user.id);
+      ref.invalidate(feedPostsProvider);
+      ref.invalidate(explorePostsProvider);
+      ref.invalidate(isFollowingProvider(user.id));
+      if (!context.mounted) return;
+      Helpers.snack(context, '@${user.username} blocked.');
+      context.pop();
+    } catch (e) {
+      if (context.mounted) {
+        Helpers.snack(context, e.toString(), isError: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<_ProfileAction>(
+      color: AppColors.surface,
+      icon: const Icon(Icons.more_vert_rounded, color: AppColors.onBackground),
+      onSelected: (action) {
+        switch (action) {
+          case _ProfileAction.report:
+            ReportBottomSheet.show(
+              context,
+              targetType: ReportTargetType.user,
+              targetId: user.id,
+            );
+          case _ProfileAction.block:
+            _block(context, ref);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _ProfileAction.report,
+          child: Text('Report user', style: AppTextStyles.bodyMedium),
+        ),
+        PopupMenuItem(
+          value: _ProfileAction.block,
+          child: Text(
+            'Block user',
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.error),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -250,8 +341,8 @@ class _OutlinedAction extends StatelessWidget {
           foregroundColor: AppColors.onSurface,
         ),
         child: Text(label,
-            style: AppTextStyles.titleMedium
-                .copyWith(color: AppColors.onSurface)),
+            style:
+                AppTextStyles.titleMedium.copyWith(color: AppColors.onSurface)),
       ),
     );
   }
@@ -271,8 +362,7 @@ class _PrivateLockState extends StatelessWidget {
             const Icon(Icons.lock_outline_rounded,
                 color: AppColors.muted, size: 56),
             const SizedBox(height: 16),
-            Text('🔒 This account is private',
-                style: AppTextStyles.bodyLarge),
+            Text('🔒 This account is private', style: AppTextStyles.bodyLarge),
             const SizedBox(height: 8),
             Text(
               'Follow to see their posts and challenges.',

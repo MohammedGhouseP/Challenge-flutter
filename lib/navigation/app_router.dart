@@ -6,13 +6,21 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/supabase/supabase_client.dart';
+import '../features/admin/presentation/screens/admin_shell.dart';
+import '../features/admin/presentation/screens/report_detail_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/onboarding_screen.dart';
+import '../features/auth/presentation/screens/reset_password_screen.dart';
 import '../features/auth/presentation/screens/signup_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
 import '../features/chat/presentation/screens/chat_list_screen.dart';
 import '../features/chat/presentation/screens/chat_screen.dart';
 import '../features/chat/presentation/screens/group_info_screen.dart';
+import '../features/challenges/screens/challenge_calls_screen.dart';
+import '../features/challenges/screens/challenge_detail_screen.dart';
+import '../features/challenges/screens/create_challenge_screen.dart';
+import '../features/challenges/screens/submit_proof_screen.dart';
+import '../features/challenges/screens/vote_screen.dart';
 import '../features/create/create_screen.dart';
 import '../features/create/presentation/screens/post_creation_screen.dart';
 import '../features/create/presentation/widgets/create_type_sheet.dart';
@@ -29,7 +37,7 @@ import '../shared/models/chat_model.dart';
 import '../shared/models/post_model.dart';
 import 'main_shell.dart';
 
-final _rootNavKey  = GlobalKey<NavigatorState>(debugLabel: 'root');
+final _rootNavKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 final _shellNavKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 
 final goRouterProvider = Provider<GoRouter>((ref) {
@@ -41,9 +49,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final loc = state.matchedLocation;
       final isAuthed = SupabaseService.isAuthenticated;
+      final inRecovery = _SupabaseAuthRefresh.inRecovery;
 
-      const publicRoutes = {'/', '/login', '/signup', '/onboarding'};
+      const publicRoutes = {
+        '/',
+        '/login',
+        '/signup',
+        '/onboarding',
+        '/reset-password',
+      };
       final isPublic = publicRoutes.contains(loc);
+
+      // While in recovery, force the user to the reset screen even if
+      // Supabase has briefly authenticated them via the recovery token.
+      if (inRecovery && loc != '/reset-password') return '/reset-password';
 
       if (!isAuthed && !isPublic) return '/login';
       // If user is logged in and lands on login/signup, send them home.
@@ -68,6 +87,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const SignupScreen(),
       ),
       GoRoute(
+        path: '/reset-password',
+        builder: (_, __) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
         path: '/post-creation',
         builder: (_, state) {
           final args = state.extra;
@@ -75,12 +98,39 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             return PostCreationScreen.fromArgs(args);
           }
           final q = state.uri.queryParameters;
-          final type = q['type'] == 'challenge'
-              ? PostType.challenge
-              : PostType.post;
+          final type =
+              q['type'] == 'challenge' ? PostType.challenge : PostType.post;
           final keyword = q['keyword'];
           return PostCreationScreen(type: type, prefilledKeyword: keyword);
         },
+      ),
+      GoRoute(
+        path: '/challenges/create',
+        builder: (_, __) => const CreateChallengeScreen(),
+      ),
+      GoRoute(
+        path: '/challenges/:challengeId',
+        builder: (_, state) => StructuredChallengeDetailScreen(
+          challengeId: state.pathParameters['challengeId']!,
+        ),
+        routes: [
+          GoRoute(
+            path: 'submit',
+            builder: (_, state) => SubmitProofScreen(
+              challengeId: state.pathParameters['challengeId']!,
+            ),
+          ),
+          GoRoute(
+            path: 'vote',
+            builder: (_, state) => VoteScreen(
+              challengeId: state.pathParameters['challengeId']!,
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/challenge-calls',
+        builder: (_, __) => const ChallengeCallsScreen(),
       ),
       // Profile detail routes — order matters: specifics first so they
       // win over /profile/:userId.
@@ -115,6 +165,20 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (_, __) => const NotificationScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (_, __) => const AdminShell(),
+        routes: [
+          GoRoute(
+            path: 'reports/:reportId',
+            builder: (_, state) => AdminAccessGate(
+              child: ReportDetailScreen(
+                reportId: state.pathParameters['reportId']!,
+              ),
+            ),
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -188,8 +252,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
-                path: '/profile',
-                builder: (_, __) => const MyProfileScreen()),
+                path: '/profile', builder: (_, __) => const MyProfileScreen()),
           ]),
         ],
       ),
@@ -201,13 +264,28 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 });
 
 /// Bridges Supabase auth changes into GoRouter so redirects re-evaluate
-/// on login/logout without manually pushing routes.
+/// on login/logout without manually pushing routes. Also tracks whether
+/// we are currently in a `passwordRecovery` flow so the redirect can
+/// force the user to /reset-password even though Supabase considers
+/// them authenticated via the recovery token.
 class _SupabaseAuthRefresh extends ChangeNotifier {
   _SupabaseAuthRefresh() {
-    _sub = SupabaseService.auth.onAuthStateChange.listen((_) => notifyListeners());
+    _sub = SupabaseService.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        _inRecovery = true;
+      } else if (state.event == AuthChangeEvent.userUpdated ||
+          state.event == AuthChangeEvent.signedOut) {
+        // updateUser succeeds → recovery flow done. signOut also resets.
+        _inRecovery = false;
+      }
+      notifyListeners();
+    });
   }
 
   late final StreamSubscription<AuthState> _sub;
+
+  static bool _inRecovery = false;
+  static bool get inRecovery => _inRecovery;
 
   @override
   void dispose() {

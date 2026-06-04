@@ -72,8 +72,7 @@ class FeedController extends StateNotifier<FeedState> {
     if (state.isLoading || !state.hasMore) return;
     state = state.copyWith(isLoading: true);
     try {
-      final more =
-          await _repo.fetchFeedPosts(offset: state.posts.length);
+      final more = await _repo.fetchFeedPosts(offset: state.posts.length);
       state = state.copyWith(
         posts: [...state.posts, ...more],
         isLoading: false,
@@ -103,19 +102,21 @@ class FeedController extends StateNotifier<FeedState> {
     final idx = state.posts.indexWhere((p) => p.id == postId);
     if (idx == -1) return;
     final p = state.posts[idx];
-    final next = [...state.posts]
-      ..[idx] = PostModel(
+    final next = [...state.posts]..[idx] = PostModel(
         id: p.id,
         userId: p.userId,
         type: p.type,
         caption: p.caption,
         challengeKeyword: p.challengeKeyword,
+        challengeDefinitionId: p.challengeDefinitionId,
         mediaUrls: p.mediaUrls,
         mediaTypes: p.mediaTypes,
         visibility: p.visibility,
         likesCount: likes ?? p.likesCount,
         commentsCount: comments ?? p.commentsCount,
         sharesCount: shares ?? p.sharesCount,
+        commentsDisabled: p.commentsDisabled,
+        location: p.location,
         createdAt: p.createdAt,
         author: p.author,
       );
@@ -123,22 +124,20 @@ class FeedController extends StateNotifier<FeedState> {
   }
 
   void _subscribeToRealtimeUpdates() {
-    _channel = SupabaseService.client
-        .channel('public:posts:home')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.update,
-          schema: 'public',
-          table: 'posts',
-          callback: (payload) async {
-            final id = payload.newRecord['id'] as String?;
-            if (id == null) return;
-            if (state.posts.indexWhere((p) => p.id == id) == -1) return;
-            final fresh = await _repo.fetchPost(id);
-            if (!mounted) return;
-            if (fresh != null) upsertPost(fresh);
-          },
-        )
-      ..subscribe();
+    _channel =
+        SupabaseService.client.channel('public:posts:home').onPostgresChanges(
+              event: PostgresChangeEvent.update,
+              schema: 'public',
+              table: 'posts',
+              callback: (payload) async {
+                final id = payload.newRecord['id'] as String?;
+                if (id == null) return;
+                if (state.posts.indexWhere((p) => p.id == id) == -1) return;
+                final fresh = await _repo.fetchPost(id);
+                if (!mounted) return;
+                if (fresh != null) upsertPost(fresh);
+              },
+            )..subscribe();
   }
 
   @override
@@ -160,8 +159,7 @@ final feedPostsProvider =
 // CHALLENGES BAR
 // --------------------------------------------------------------------
 
-final challengesBarProvider =
-    FutureProvider<List<ChallengeModel>>((ref) async {
+final challengesBarProvider = FutureProvider<List<ChallengeModel>>((ref) async {
   final repo = ref.watch(homeRepositoryProvider);
   return repo.fetchGrowingChallenges();
 });
@@ -187,8 +185,7 @@ class LikeController extends StateNotifier<LikeState> {
   final Ref _ref;
   final PostModel _post;
 
-  LikeController(this._repo, this._ref, this._post)
-      : super(const LikeState()) {
+  LikeController(this._repo, this._ref, this._post) : super(const LikeState()) {
     _initialize();
   }
 
@@ -211,8 +208,7 @@ class LikeController extends StateNotifier<LikeState> {
 
     // Optimistic flip.
     state = state.copyWith(isLiked: !wasLiked, busy: true);
-    final optimisticCount =
-        current.likesCount + (wasLiked ? -1 : 1);
+    final optimisticCount = current.likesCount + (wasLiked ? -1 : 1);
     feed.patchCounts(_post.id, likes: optimisticCount.clamp(0, 1 << 30));
 
     try {
@@ -229,7 +225,8 @@ class LikeController extends StateNotifier<LikeState> {
   }
 }
 
-final likeProvider = StateNotifierProvider.family<LikeController, LikeState, PostModel>(
+final likeProvider =
+    StateNotifierProvider.family<LikeController, LikeState, PostModel>(
   (ref, post) => LikeController(ref.watch(homeRepositoryProvider), ref, post),
 );
 
@@ -301,6 +298,10 @@ class CommentsController extends StateNotifier<CommentsState> {
   Future<bool> add(String content) async {
     final trimmed = content.trim();
     if (trimmed.isEmpty || state.isSending) return false;
+    if (_post.commentsDisabled) {
+      state = state.copyWith(error: 'Comments are turned off for this post.');
+      return false;
+    }
 
     state = state.copyWith(isSending: true, clearError: true);
     try {
@@ -324,7 +325,8 @@ class CommentsController extends StateNotifier<CommentsState> {
   }
 }
 
-final commentsProvider = StateNotifierProvider.family<CommentsController,
-    CommentsState, PostModel>(
-  (ref, post) => CommentsController(ref.watch(homeRepositoryProvider), ref, post),
+final commentsProvider =
+    StateNotifierProvider.family<CommentsController, CommentsState, PostModel>(
+  (ref, post) =>
+      CommentsController(ref.watch(homeRepositoryProvider), ref, post),
 );

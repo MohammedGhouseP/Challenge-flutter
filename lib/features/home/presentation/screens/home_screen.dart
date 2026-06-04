@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -7,9 +8,13 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/post_model.dart';
 import '../../../../shared/widgets/gradient_text.dart';
+import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../challenges/providers/challenges_provider.dart'
+    as structured_challenges;
+import '../../../challenges/widgets/challenge_discovery_widgets.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
 import '../providers/home_provider.dart';
 import '../widgets/challenge_card.dart';
-import '../widgets/challenge_story_bar.dart';
 import '../widgets/post_card.dart';
 import '../widgets/post_shimmer.dart';
 
@@ -45,6 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _refresh() async {
+    ref.invalidate(structured_challenges.trendingChallengesProvider);
     ref.invalidate(challengesBarProvider);
     await ref.read(feedPostsProvider.notifier).refresh();
   }
@@ -52,6 +58,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final feed = ref.watch(feedPostsProvider);
+    final chatUnread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
+    final notifUnread =
+        ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
+    final totalBell = chatUnread + notifUnread;
 
     ref.listen(feedPostsProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
@@ -78,14 +88,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             actions: [
               _NotificationBell(
-                unreadCount: 0,
-                onTap: () =>
-                    Helpers.snack(context, 'Notifications coming soon.'),
+                unreadCount: totalBell,
+                onTap: () => context.push('/notifications'),
               ),
               const SizedBox(width: 8),
             ],
           ),
-          const SliverToBoxAdapter(child: ChallengeStoryBar()),
+          const SliverToBoxAdapter(child: ChallengeBar()),
           const SliverToBoxAdapter(
             child: Divider(height: 1, color: AppColors.divider),
           ),
@@ -143,8 +152,7 @@ class _EmptyFeed extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.inbox_outlined,
-                color: AppColors.muted, size: 64),
+            const Icon(Icons.inbox_outlined, color: AppColors.muted, size: 64),
             const SizedBox(height: 16),
             Text('Your feed is empty.', style: AppTextStyles.headingSmall),
             const SizedBox(height: 8),
@@ -188,8 +196,7 @@ class _NotificationBell extends StatelessWidget {
               right: -2,
               top: -2,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                 decoration: BoxDecoration(
                   color: AppColors.error,
@@ -198,7 +205,7 @@ class _NotificationBell extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  unreadCount > 9 ? '9+' : '$unreadCount',
+                  unreadCount > 99 ? '99+' : '$unreadCount',
                   style: AppTextStyles.caption.copyWith(
                     color: Colors.white,
                     fontSize: 10,

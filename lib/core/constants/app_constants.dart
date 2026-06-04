@@ -25,6 +25,13 @@ class AppConstants {
   static const String bucketAvatars   = 'avatars';
   static const String bucketChatMedia = 'chat-media';
 
+  /// Deep-link URL Supabase redirects to after the user taps the
+  /// password-reset email. Must be registered as a custom URL scheme
+  /// in the Android intent filter + iOS Info.plist, AND added to the
+  /// allow-list under Supabase → Authentication → URL Configuration.
+  static const String passwordResetRedirect =
+      'challengeapp://reset-password';
+
   // Local prefs keys
   static const String prefOnboardingDone = 'onboarding_done';
 

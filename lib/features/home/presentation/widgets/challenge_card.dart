@@ -77,9 +77,8 @@ class ChallengeCard extends ConsumerWidget {
           const SizedBox(height: 8),
           Stack(
             children: [
-              PostMediaView(
+              _ChallengeMedia(
                 post: post,
-                singleMediaOnly: true,
                 onDoubleTapLike: () {
                   final like = ref.read(likeProvider(post));
                   if (!like.isLiked) {
@@ -116,17 +115,67 @@ class ChallengeCard extends ConsumerWidget {
               caption: post.caption!,
             ),
           ],
-          if (post.commentsCount > 0) ...[
+          if (post.commentsCount > 0 || post.commentsDisabled) ...[
             const SizedBox(height: 6),
             GestureDetector(
               onTap: () => _onComment(context),
               child: Text(
-                'View all ${Helpers.formatCount(post.commentsCount)} comments',
+                post.commentsDisabled && post.commentsCount == 0
+                    ? 'Comments are off'
+                    : 'View all ${Helpers.formatCount(post.commentsCount)} comments',
                 style: AppTextStyles.bodySmall,
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ChallengeMedia extends StatelessWidget {
+  final PostModel post;
+  final VoidCallback onDoubleTapLike;
+
+  const _ChallengeMedia({
+    required this.post,
+    required this.onDoubleTapLike,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (post.mediaUrls.isNotEmpty) {
+      return PostMediaView(
+        post: post,
+        singleMediaOnly: true,
+        onDoubleTapLike: onDoubleTapLike,
+      );
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: onDoubleTapLike,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            color: AppColors.surface,
+            padding: const EdgeInsets.fromLTRB(18, 66, 18, 18),
+            alignment: Alignment.center,
+            child: Text(
+              post.caption?.trim().isNotEmpty == true
+                  ? post.caption!.trim()
+                  : 'Text proof',
+              textAlign: TextAlign.center,
+              maxLines: 8,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.headingSmall.copyWith(
+                color: AppColors.onBackground,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -146,8 +195,7 @@ class _ChallengeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius:
-          const BorderRadius.vertical(top: Radius.circular(12)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
