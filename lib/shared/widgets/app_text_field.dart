@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_text_styles.dart';
+import '../../core/theme/app_theme.dart';
 
 class AppTextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -52,8 +52,13 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.label != null) ...[
-          Text(widget.label!, style: AppTextStyles.titleMedium),
-          const SizedBox(height: 8),
+          Text(
+            widget.label!,
+            style: AppTextStyles.labelMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
         ],
         TextFormField(
           controller: widget.controller,
@@ -67,35 +72,47 @@ class _AppTextFieldState extends State<AppTextField> {
           maxLength: widget.maxLength,
           maxLines: widget.obscureText ? 1 : widget.maxLines,
           enabled: widget.enabled,
-          style: AppTextStyles.bodyLarge.copyWith(color: AppColors.onBackground),
-          cursorColor: AppColors.primary,
+          style: AppTextStyles.bodyMedium,
+          cursorColor: AppColors.brandPrimary,
           decoration: InputDecoration(
             hintText: widget.hint,
-            hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
+            hintStyle: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textTertiary,
+            ),
             counterText: '',
             prefixIcon: widget.prefixIcon != null
-                ? Icon(widget.prefixIcon, color: AppColors.muted, size: 20)
+                ? Icon(
+                    widget.prefixIcon,
+                    color: AppColors.textTertiary,
+                    size: AppIconSizes.sm,
+                  )
                 : null,
             suffixIcon: widget.obscureText
                 ? IconButton(
                     onPressed: () => setState(() => _obscured = !_obscured),
                     icon: Icon(
-                      _obscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      color: AppColors.muted,
-                      size: 20,
+                      _obscured
+                          ? AppIcons.visibility_off_outlined
+                          : AppIcons.visibility_outlined,
+                      color: AppColors.textTertiary,
+                      size: AppIconSizes.sm,
                     ),
                   )
                 : widget.suffix,
             filled: true,
-            fillColor: AppColors.surfaceVariant,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            border: _border(AppColors.border),
-            enabledBorder: _border(AppColors.border),
-            focusedBorder: _border(AppColors.primary, width: 1.5),
-            errorBorder: _border(AppColors.error),
-            focusedErrorBorder: _border(AppColors.error, width: 1.5),
-            errorStyle: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+            fillColor: AppColors.backgroundSecondary,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: _border(AppColors.borderSubtle),
+            enabledBorder: _border(AppColors.borderSubtle),
+            focusedBorder: _border(AppColors.brandPrimary, width: 1.5),
+            errorBorder: _border(AppColors.accentRed),
+            focusedErrorBorder: _border(AppColors.accentRed, width: 1.5),
+            errorStyle: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.accentRed,
+            ),
           ),
         ),
       ],
@@ -104,7 +121,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   OutlineInputBorder _border(Color color, {double width = 1}) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.medium,
         borderSide: BorderSide(color: color, width: width),
       );
 }

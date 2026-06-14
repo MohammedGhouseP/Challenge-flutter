@@ -1,7 +1,7 @@
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/analytics/analytics_service.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/input_sanitizer.dart';
 import '../../../shared/models/post_model.dart';
@@ -30,8 +30,15 @@ class ChallengesRepository {
 
   static const _challengeSelect = '*, '
       'creator:profiles!challenge_definitions_creator_id_fkey(*), '
-      'participant_count:challenge_participants(count), '
-      'submission_count:challenge_submissions(count)';
+      'winner_submission:challenge_submissions!challenge_definitions_winner_submission_id_fkey('
+      '*, user:profiles!challenge_submissions_user_id_fkey(*)'
+      '), '
+      'participant_count:challenge_participants!challenge_participants_challenge_id_fkey(count), '
+      'submission_count:challenge_submissions!challenge_submissions_challenge_id_fkey(count)';
+  static const _postSelect = '*, profiles:user_id (*), '
+      'post_tags!post_tags_post_id_fkey('
+      'tagged_user:profiles!post_tags_tagged_user_id_fkey(*)'
+      ')';
 
   static final _publicStatuses = [
     ChallengeDefinitionStatus.active.name,
@@ -127,6 +134,44 @@ class ChallengesRepository {
     }
   }
 
+  Future<List<ChallengeDefinitionModel>> fetchRecentWinnerAnnouncements({
+    int limit = 5,
+  }) async {
+    final uid = _uid;
+    if (uid == null) return const [];
+
+    final participantRows = await _db
+        .from('challenge_participants')
+        .select('challenge_id')
+        .eq('user_id', uid)
+        .neq('status', 'withdrew');
+    final challengeIds = participantRows
+        .map((row) => row['challenge_id'])
+        .whereType<String>()
+        .toSet()
+        .toList();
+    if (challengeIds.isEmpty) return const [];
+
+    final since = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(hours: 48))
+        .toIso8601String();
+
+    try {
+      final rows = await _db
+          .from('challenge_definitions')
+          .select(_challengeSelect)
+          .inFilter('id', challengeIds)
+          .eq('status', ChallengeDefinitionStatus.completed.name)
+          .gt('completed_at', since)
+          .order('completed_at', ascending: false)
+          .limit(limit);
+      return rows.map(ChallengeDefinitionModel.fromJson).toList();
+    } on PostgrestException catch (e) {
+      throw ChallengesException(e.message);
+    }
+  }
+
   Future<List<ChallengeParticipantModel>> fetchParticipants(
     String challengeId,
   ) async {
@@ -161,6 +206,10 @@ class ChallengesRepository {
           .insert({'challenge_id': challengeId, 'user_id': uid})
           .select('*, user:profiles!challenge_participants_user_id_fkey(*)')
           .single();
+      await AnalyticsService.capture(
+        'challenge_joined',
+        properties: {'challenge_id': challengeId},
+      );
       return ChallengeParticipantModel.fromJson(row);
     } on PostgrestException catch (e) {
       throw ChallengesException(e.message);
@@ -183,7 +232,10 @@ class ChallengesRepository {
     if (uid == null) return const {};
     final rows = await _db
         .from('challenge_votes')
-        .select('submission_id, challenge_submissions!inner(challenge_id)')
+        .select(
+          'submission_id, '
+          'challenge_submissions!challenge_votes_submission_id_fkey!inner(challenge_id)',
+        )
         .eq('voter_id', uid)
         .eq('challenge_submissions.challenge_id', challengeId);
     return rows.map((row) => row['submission_id'] as String).toSet();
@@ -192,7 +244,7 @@ class ChallengesRepository {
   Future<ChallengeSubmissionModel> submitProof({
     required String challengeId,
     required String participantId,
-    required List<File> mediaFiles,
+    required List<XFile> mediaFiles,
     String? caption,
   }) async {
     final uid = _requireUid();
@@ -221,6 +273,10 @@ class ChallengesRepository {
           })
           .select('*, user:profiles!challenge_submissions_user_id_fkey(*)')
           .single();
+      await AnalyticsService.capture(
+        'proof_submitted',
+        properties: {'challenge_id': challengeId},
+      );
       return ChallengeSubmissionModel.fromJson(row);
     } on PostgrestException catch (e) {
       throw ChallengesException(e.message);
@@ -281,6 +337,7 @@ class ChallengesRepository {
           })
           .select(_challengeSelect)
           .single();
+      await AnalyticsService.capture('challenge_created');
       return ChallengeDefinitionModel.fromJson(row);
     } on PostgrestException catch (e) {
       throw ChallengesException(e.message);
@@ -357,7 +414,25 @@ class ChallengesRepository {
     }
   }
 
-  Future<String> uploadMedia(File file, {String? mediaType}) async {
+  Future<String> creatorSelectWinner({
+    required String challengeId,
+    required String submissionId,
+  }) async {
+    try {
+      final result = await _db.rpc(
+        'creator_select_winner',
+        params: {
+          'challenge_id': challengeId,
+          'submission_id': submissionId,
+        },
+      );
+      return result as String;
+    } on PostgrestException catch (e) {
+      throw ChallengesException(e.message);
+    }
+  }
+
+  Future<String> uploadMedia(XFile file, {String? mediaType}) async {
     final result = await _uploadRepository.uploadOne(
       file,
       mediaType ?? _mediaTypeFor(file),
@@ -387,7 +462,7 @@ class ChallengesRepository {
     try {
       final rows = await _db
           .from('posts')
-          .select('*, profiles:user_id (*)')
+          .select(_postSelect)
           .eq('challenge_keyword', keyword)
           .order('created_at', ascending: false)
           .limit(limit);
@@ -434,6 +509,14 @@ class ChallengesRepository {
             .toUtc()
             .toIso8601String(),
       });
+      try {
+        await _db.rpc('insert_challenge_notification', params: {
+          'p_recipient_id': toUserId,
+          'p_type': 'challenge_call',
+          'p_challenge_id': challengeId,
+        });
+      } catch (_) {}
+      await AnalyticsService.capture('challenge_call_sent');
     } on PostgrestException catch (e) {
       throw ChallengesException(e.message);
     }
@@ -475,8 +558,8 @@ class ChallengesRepository {
     return uid;
   }
 
-  String _mediaTypeFor(File file) {
-    final path = file.path.toLowerCase();
+  String _mediaTypeFor(XFile file) {
+    final path = (file.name.isNotEmpty ? file.name : file.path).toLowerCase();
     return path.endsWith('.mp4') ||
             path.endsWith('.mov') ||
             path.endsWith('.m4v') ||

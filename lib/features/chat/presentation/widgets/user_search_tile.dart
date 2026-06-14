@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class UserSearchTile extends StatelessWidget {
   final UserModel user;
@@ -36,7 +37,7 @@ class UserSearchTile extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: selected! ? AppColors.primary : Colors.transparent,
+                color: selected! ? AppColors.primary : AppColors.transparent,
                 border: Border.all(
                   color: selected! ? AppColors.primary : AppColors.border,
                   width: 1.5,
@@ -44,8 +45,8 @@ class UserSearchTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: selected!
-                  ? const Icon(Icons.check_rounded,
-                      color: Colors.white, size: 16)
+                  ? const Icon(AppIcons.check_rounded,
+                      color: AppColors.white, size: 16)
                   : null,
             )
           : null,

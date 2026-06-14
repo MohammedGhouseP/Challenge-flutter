@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/utils/helpers.dart';
 import '../providers/create_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class MoreOptionsSection extends ConsumerWidget {
   const MoreOptionsSection({super.key});
@@ -27,11 +27,10 @@ class MoreOptionsSection extends ConsumerWidget {
             onTap: () =>
                 notifier.setMoreOptionsExpanded(!state.moreOptionsExpanded),
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
-                  const Icon(Icons.tune_rounded, color: AppColors.onSurface),
+                  const Icon(AppIcons.tune_rounded, color: AppColors.onSurface),
                   const SizedBox(width: 10),
                   Expanded(
                     child:
@@ -40,7 +39,7 @@ class MoreOptionsSection extends ConsumerWidget {
                   AnimatedRotation(
                     duration: const Duration(milliseconds: 200),
                     turns: state.moreOptionsExpanded ? 0.5 : 0,
-                    child: const Icon(Icons.keyboard_arrow_down_rounded,
+                    child: const Icon(AppIcons.keyboard_arrow_down_rounded,
                         color: AppColors.muted),
                   ),
                 ],
@@ -57,7 +56,7 @@ class MoreOptionsSection extends ConsumerWidget {
               children: [
                 const Divider(height: 1, color: AppColors.divider),
                 _Row(
-                  icon: Icons.speaker_notes_off_outlined,
+                  icon: AppIcons.speaker_notes_off_outlined,
                   title: 'Turn off comments',
                   trailing: Switch.adaptive(
                     value: state.commentsDisabled,
@@ -66,18 +65,13 @@ class MoreOptionsSection extends ConsumerWidget {
                   ),
                 ),
                 _Row(
-                  icon: Icons.location_on_outlined,
+                  icon: AppIcons.location_on_outlined,
                   title: 'Add location',
                   trailing: state.location == null
-                      ? const Icon(Icons.add_rounded, color: AppColors.muted)
+                      ? const Icon(AppIcons.add_rounded, color: AppColors.muted)
                       : null,
                   subtitle: state.location,
                   onTap: () => _editLocation(context, notifier, state.location),
-                ),
-                _Row(
-                  icon: Icons.person_add_alt_1_outlined,
-                  title: 'Tag people',
-                  onTap: () => Helpers.snack(context, 'Coming soon.'),
                 ),
                 const SizedBox(height: 8),
               ],

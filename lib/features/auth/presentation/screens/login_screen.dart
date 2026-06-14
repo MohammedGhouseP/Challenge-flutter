@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,6 +12,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_text.dart';
 import '../providers/auth_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -56,7 +58,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       Helpers.snack(context, 'Enter your email above first.', isError: true);
       return;
     }
-    final ok = await ref.read(authControllerProvider.notifier).sendPasswordReset(email);
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .sendPasswordReset(email);
     if (!mounted) return;
     if (ok) {
       Helpers.snack(context, 'Reset link sent to $email');
@@ -66,9 +70,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _socialSignIn({required bool apple}) async {
+    final controller = ref.read(authControllerProvider.notifier);
+    final started = apple
+        ? await controller.signInWithApple()
+        : await controller.signInWithGoogle();
+    if (!mounted) return;
+    final err = ref.read(authControllerProvider).error;
+    if (err != null) {
+      Helpers.snack(context, err, isError: true);
+      return;
+    }
+    if (!started) {
+      Helpers.snack(context, 'Sign-in canceled.');
+      return;
+    }
+    final landing =
+        await resolveAuthedLanding(ref.read(authRepositoryProvider));
+    if (!mounted) return;
+    if (ref.read(authRepositoryProvider).currentUser != null) {
+      context.go(landing);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
+    final showAppleSignIn =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -93,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _email,
                   label: 'Email',
                   hint: 'you@example.com',
-                  prefixIcon: Icons.mail_outline,
+                  prefixIcon: AppIcons.mail_outline,
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
                 ),
@@ -102,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _password,
                   label: 'Password',
                   hint: 'Your password',
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: AppIcons.lock_outline,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   validator: Validators.password,
@@ -128,17 +157,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 AppButton(
                   label: 'Continue with Google',
                   variant: AppButtonVariant.outline,
-                  icon: Icons.g_mobiledata_rounded,
-                  onPressed: () => Helpers.snack(
-                    context,
-                    'Google sign-in coming soon.',
-                  ),
+                  icon: AppIcons.g_mobiledata_rounded,
+                  onPressed:
+                      auth.loading ? null : () => _socialSignIn(apple: false),
                 ),
+                if (showAppleSignIn) ...[
+                  const SizedBox(height: 12),
+                  AppButton(
+                    label: 'Continue with Apple',
+                    variant: AppButtonVariant.outline,
+                    icon: AppIcons.apple_rounded,
+                    onPressed:
+                        auth.loading ? null : () => _socialSignIn(apple: true),
+                  ),
+                ],
                 const SizedBox(height: 32),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text("Don't have an account? ", style: AppTextStyles.bodyMedium),
+                    Text("Don't have an account? ",
+                        style: AppTextStyles.bodyMedium),
                     GestureDetector(
                       onTap: auth.loading ? null : () => context.go('/signup'),
                       child: Text('Sign up', style: AppTextStyles.link),

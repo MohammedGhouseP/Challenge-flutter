@@ -1,10 +1,10 @@
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/analytics/analytics_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/input_sanitizer.dart';
@@ -39,22 +39,26 @@ class CreateRepository {
   // Uploads
   // ------------------------------------------------------------------
 
-  /// Upload a single file. Returns the public URL.
-  Future<UploadedMedia> uploadOne(File file, String mediaType) async {
+  /// Upload a single picked file. Returns the public URL.
+  Future<UploadedMedia> uploadOne(XFile file, String mediaType) async {
     final uid = _uid;
     if (uid == null) throw CreateException('Not signed in');
 
-    if (!InputSanitizer.validateFileSize(file, maxMB: 50)) {
+    final length = await file.length();
+    if (!InputSanitizer.validateFileBytes(length, maxMB: 50)) {
       throw CreateException('File is larger than 50MB');
     }
 
-    final ext = p.extension(file.path).toLowerCase().replaceFirst('.', '');
+    final sourceName = file.name.isNotEmpty ? file.name : file.path;
+    final ext = p.extension(sourceName).toLowerCase().replaceFirst('.', '');
     final safeExt = ext.isEmpty ? (mediaType == 'video' ? 'mp4' : 'jpg') : ext;
     if (!InputSanitizer.allowedMediaExts.contains(safeExt)) {
       throw CreateException('Unsupported file type: .$safeExt');
     }
 
-    final sniffedMime = lookupMimeType(file.path);
+    final bytes = await file.readAsBytes();
+    final header = bytes.length > 16 ? bytes.sublist(0, 16) : bytes;
+    final sniffedMime = lookupMimeType(sourceName, headerBytes: header);
     if (sniffedMime != null &&
         !InputSanitizer.allowedMediaMimePrefixes
             .any((p) => sniffedMime.startsWith(p))) {
@@ -68,9 +72,9 @@ class CreateRepository {
         sniffedMime ?? (mediaType == 'video' ? 'video/mp4' : 'image/jpeg');
 
     try {
-      await _db.storage.from(_bucket).upload(
+      await _db.storage.from(_bucket).uploadBinary(
             path,
-            file,
+            bytes,
             fileOptions: FileOptions(contentType: contentType, upsert: false),
           );
     } on StorageException catch (e) {
@@ -91,9 +95,12 @@ class CreateRepository {
     required PostType type,
     required List<String> mediaUrls,
     required List<String> mediaTypes,
+    List<Map<String, dynamic>>? pollOptions,
     String? caption,
     String? challengeKeyword,
     String? challengeDefinitionId,
+    String? quotedPostId,
+    List<String> taggedUserIds = const [],
     required PostVisibility visibility,
     bool commentsDisabled = false,
     String? location,
@@ -135,6 +142,8 @@ class CreateRepository {
             'challenge_definition_id': challengeDefinitionId,
             'media_urls': mediaUrls,
             'media_types': mediaTypes,
+            'poll_options': pollOptions,
+            'quoted_post_id': quotedPostId,
             'visibility': visibility.name,
             'comments_disabled': commentsDisabled,
             'location': cleanLocation == null || cleanLocation.isEmpty
@@ -143,6 +152,36 @@ class CreateRepository {
           })
           .select('*, profiles:user_id (*)')
           .single();
+
+      final postId = row['id'] as String;
+      final uniqueTaggedIds = taggedUserIds
+          .where((id) => id.isNotEmpty && id != uid)
+          .toSet()
+          .take(10)
+          .toList();
+      if (uniqueTaggedIds.isNotEmpty) {
+        await _db.from('post_tags').insert(
+              uniqueTaggedIds
+                  .map((id) => {
+                        'post_id': postId,
+                        'tagged_user_id': id,
+                      })
+                  .toList(),
+            );
+        for (final taggedId in uniqueTaggedIds) {
+          await _safeNotifyTaggedUser(
+            recipientId: taggedId,
+            postId: postId,
+          );
+        }
+      }
+
+      await AnalyticsService.capture(
+        'post_created',
+        properties: {
+          'type': type == PostType.challenge ? 'challenge_post' : 'post',
+        },
+      );
 
       return PostModel.fromJson(_normalize(row));
     } on PostgrestException catch (e) {
@@ -179,5 +218,17 @@ class CreateRepository {
       row['profiles'] = profile.first;
     }
     return row;
+  }
+
+  Future<void> _safeNotifyTaggedUser({
+    required String recipientId,
+    required String postId,
+  }) async {
+    try {
+      await _db.rpc('insert_post_tag_notification', params: {
+        'p_recipient_id': recipientId,
+        'p_post_id': postId,
+      });
+    } catch (_) {}
   }
 }

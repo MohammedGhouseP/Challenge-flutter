@@ -32,12 +32,12 @@ class RateLimiter {
   // can't drift on spelling.
   // ------------------------------------------------------------------
 
-  static const actionLikePost     = 'like_post';
-  static const actionAddComment   = 'add_comment';
-  static const actionSendMessage  = 'send_message';
-  static const actionFollowUser   = 'follow_user';
-  static const actionCreatePost   = 'create_post';
-  static const actionSearch       = 'search';
+  static const actionLikePost = 'like_post';
+  static const actionAddComment = 'add_comment';
+  static const actionSendMessage = 'send_message';
+  static const actionFollowUser = 'follow_user';
+  static const actionCreatePost = 'create_post';
+  static const actionSearch = 'search';
 
   /// One-stop check matching the limits in the security spec.
   static bool check(String action) {

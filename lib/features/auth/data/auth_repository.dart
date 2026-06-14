@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -13,10 +18,15 @@ class AuthException implements Exception {
 }
 
 class AuthRepository {
-  AuthRepository();
+  AuthRepository({SupabaseClient? client, GoTrueClient? auth})
+      : _clientOverride = client,
+        _authOverride = auth;
 
-  SupabaseClient get _db => SupabaseService.client;
-  GoTrueClient get _auth => SupabaseService.auth;
+  final SupabaseClient? _clientOverride;
+  final GoTrueClient? _authOverride;
+
+  SupabaseClient get _db => _clientOverride ?? SupabaseService.client;
+  GoTrueClient get _auth => _authOverride ?? SupabaseService.auth;
 
   Stream<AuthState> authStateChanges() => _auth.onAuthStateChange;
 
@@ -46,6 +56,14 @@ class AuthRepository {
     final id = _auth.currentUser?.id;
     if (id == null) return null;
     return fetchProfile(id);
+  }
+
+  Future<void> cancelScheduledAccountDeletion() async {
+    try {
+      await _db.rpc('cancel_account_deletion');
+    } on PostgrestException catch (e) {
+      throw AuthException(e.message);
+    }
   }
 
   Future<AuthResponse> signIn({
@@ -101,18 +119,12 @@ class AuthRepository {
         },
       );
 
-      final userId = response.user?.id;
-      if (userId != null) {
-        await _db.from('profiles').upsert({
-          'id': userId,
-          'username': cleanUsername,
-          'display_name':
-              (cleanDisplay != null && cleanDisplay.isNotEmpty)
-                  ? cleanDisplay
-                  : cleanUsername,
-        }, onConflict: 'id');
-      }
-
+      // The `handle_new_user` SECURITY DEFINER trigger creates the matching
+      // profiles row from this metadata. We must NOT insert/upsert it from
+      // the client: when email confirmation is enabled, signUp returns no
+      // session, so auth.uid() is null and the profiles INSERT RLS check
+      // ("new row violates row-level security policy") fails. The trigger is
+      // the single source of truth; onboarding repairs the row if missing.
       return response;
     } on AuthApiException catch (e) {
       throw AuthException(_friendlyAuthError(e));
@@ -150,6 +162,76 @@ class AuthRepository {
     }
   }
 
+  Future<AuthResponse> signInWithGoogle() async {
+    try {
+      final webClientId = AppConstants.googleWebClientId;
+      final iosClientId = AppConstants.googleIosClientId;
+      if (webClientId.isEmpty || iosClientId.isEmpty) {
+        throw AuthException('Google sign-in is not configured.');
+      }
+
+      final googleSignIn = GoogleSignIn(
+        clientId: iosClientId,
+        serverClientId: webClientId,
+      );
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) throw AuthException('Sign-in canceled.');
+
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw AuthException('Google sign-in did not return an ID token.');
+      }
+
+      return await _auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: googleAuth.accessToken,
+      );
+    } on AuthApiException catch (e) {
+      throw AuthException(_friendlyAuthError(e));
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw AuthException('Could not complete Google sign-in.');
+    }
+  }
+
+  Future<AuthResponse> signInWithApple() async {
+    try {
+      final rawNonce = _auth.generateRawNonce();
+      final hashedNonce = _sha256ofString(rawNonce);
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+      );
+      final idToken = credential.identityToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw AuthException('Apple sign-in did not return an ID token.');
+      }
+
+      return await _auth.signInWithIdToken(
+        provider: OAuthProvider.apple,
+        idToken: idToken,
+        nonce: rawNonce,
+      );
+    } on AuthApiException catch (e) {
+      throw AuthException(_friendlyAuthError(e));
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        throw AuthException('Sign-in canceled.');
+      }
+      throw AuthException(e.message);
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw AuthException('Could not complete Apple sign-in.');
+    }
+  }
+
   Future<void> signOut() async {
     await _auth.signOut();
   }
@@ -165,5 +247,11 @@ class AuthRepository {
     }
     if (msg.contains('password')) return e.message;
     return e.message;
+  }
+
+  String _sha256ofString(String input) {
+    final bytes = utf8.encode(input);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
   }
 }

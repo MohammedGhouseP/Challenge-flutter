@@ -125,9 +125,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextButton(
-                  onPressed: auth.loading
-                      ? null
-                      : () => context.go('/login'),
+                  onPressed: auth.loading ? null : () => context.go('/login'),
                   child: Text('Back to log in', style: AppTextStyles.link),
                 ),
               ],

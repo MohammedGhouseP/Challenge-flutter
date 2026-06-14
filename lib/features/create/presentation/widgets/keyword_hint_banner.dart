@@ -8,6 +8,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/challenge_model.dart';
 import '../providers/create_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class KeywordHintBanner extends ConsumerWidget {
   const KeywordHintBanner({super.key});
@@ -39,7 +40,7 @@ class _ShimmerBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
       baseColor: AppColors.surfaceVariant,
-      highlightColor: const Color(0xFF333333),
+      highlightColor: AppColors.backgroundTertiary,
       child: Container(
         height: 44,
         decoration: BoxDecoration(
@@ -66,13 +67,13 @@ class _NewBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Text('✨', style: TextStyle(fontSize: 16)),
+          Text('✨', style: AppTextStyles.titleMedium),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               "New challenge! You'll be the first. Start it!",
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.success),
+              style:
+                  AppTextStyles.bodyMedium.copyWith(color: AppColors.success),
             ),
           ),
         ],
@@ -118,13 +119,13 @@ class _ExistsBanner extends StatelessWidget {
           Expanded(
             child: Text(text, style: AppTextStyles.bodyMedium),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          const Icon(AppIcons.chevron_right_rounded, color: AppColors.muted),
         ],
       ),
     );
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.push('/explore/challenge/${challenge.keyword}'),

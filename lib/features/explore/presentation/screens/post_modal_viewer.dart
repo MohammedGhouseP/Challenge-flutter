@@ -8,6 +8,7 @@ import '../../../home/presentation/widgets/challenge_card.dart';
 import '../../../home/presentation/widgets/post_card.dart';
 import '../../../home/presentation/widgets/post_shimmer.dart';
 import '../providers/explore_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class PostModalViewer extends ConsumerWidget {
   final PostModel post;
@@ -18,7 +19,7 @@ class PostModalViewer extends ConsumerWidget {
     return Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder(
         opaque: false,
-        barrierColor: Colors.black87,
+        barrierColor: AppColors.black87,
         transitionDuration: const Duration(milliseconds: 240),
         reverseTransitionDuration: const Duration(milliseconds: 200),
         pageBuilder: (_, __, ___) => PostModalViewer(post: post),
@@ -60,11 +61,10 @@ class PostModalViewer extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome_rounded,
+                    const Icon(AppIcons.auto_awesome_rounded,
                         color: AppColors.muted, size: 16),
                     const SizedBox(width: 6),
-                    Text('Similar posts',
-                        style: AppTextStyles.bodySmall),
+                    Text('Similar posts', style: AppTextStyles.bodySmall),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Divider(color: AppColors.divider, thickness: 1),
@@ -88,7 +88,7 @@ class PostModalViewer extends ConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
                       child: Column(
                         children: [
-                          const Icon(Icons.sentiment_satisfied_outlined,
+                          const Icon(AppIcons.sentiment_satisfied_outlined,
                               color: AppColors.muted, size: 48),
                           const SizedBox(height: 12),
                           Text('No similar posts yet.',
@@ -127,14 +127,14 @@ class _CloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.black.withValues(alpha: 0.55),
+      color: AppColors.black.withValues(alpha: 0.55),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: const Padding(
           padding: EdgeInsets.all(8),
-          child: Icon(Icons.close_rounded, color: Colors.white, size: 22),
+          child: Icon(AppIcons.close_rounded, color: AppColors.white, size: 22),
         ),
       ),
     );

@@ -12,6 +12,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/admin_provider.dart';
 import '../providers/reports_provider.dart';
 import 'reports_list_screen.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 /// Top-level admin app. Only reachable when `currentProfile.isAdmin`.
 /// Five tabs: Users / Challenges / Blocked Keywords / Logs / Reports.
@@ -55,7 +56,7 @@ class _AdminAccessDenied extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline_rounded, size: 44),
+            const Icon(AppIcons.lock_outline_rounded, size: 44),
             const SizedBox(height: 12),
             Text('Admin access required', style: AppTextStyles.headingSmall),
             const SizedBox(height: 8),
@@ -87,7 +88,7 @@ class _AdminPanel extends ConsumerWidget {
           title: Text('Admin', style: AppTextStyles.headingSmall),
           actions: [
             IconButton(
-              icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+              icon: const Icon(AppIcons.logout_rounded, color: AppColors.error),
               tooltip: 'Sign out',
               onPressed: () async {
                 await ref.read(authControllerProvider.notifier).signOut();
@@ -173,7 +174,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
           child: TextField(
             decoration: const InputDecoration(
               hintText: 'Search by username or display name',
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(AppIcons.search),
             ),
             onChanged: (v) =>
                 ref.read(adminUserQueryProvider.notifier).state = v.trim(),
@@ -194,7 +195,7 @@ class _UsersTabState extends ConsumerState<_UsersTab> {
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
                 onPressed: null,
-                icon: const Icon(Icons.download_rounded),
+                icon: const Icon(AppIcons.download_rounded),
                 label: const Text('Export'),
               ),
             ),
@@ -257,7 +258,8 @@ class _UserTile extends ConsumerWidget {
           Expanded(
             child: Text('@${user.username}', style: AppTextStyles.bodyLarge),
           ),
-          if (user.isAdmin) const _Badge(text: 'admin', color: Colors.amber),
+          if (user.isAdmin)
+            const _Badge(text: 'admin', color: AppColors.accentGold),
           if (user.isBanned) ...[
             const SizedBox(width: 4),
             const _Badge(text: 'banned', color: AppColors.error),
@@ -336,7 +338,8 @@ class _UserTile extends ConsumerWidget {
       ref.invalidate(adminUsersProvider);
       ref.invalidate(adminLogsProvider);
       if (context.mounted) Helpers.snack(context, 'Done.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -379,7 +382,7 @@ class _ChallengeTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ListTile(
-      leading: const Icon(Icons.tag_rounded),
+      leading: const Icon(AppIcons.tag_rounded),
       title: Row(
         children: [
           Expanded(
@@ -458,7 +461,8 @@ class _ChallengeTile extends ConsumerWidget {
       ref.invalidate(adminChallengesProvider);
       ref.invalidate(adminLogsProvider);
       if (context.mounted) Helpers.snack(context, 'Done.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -479,7 +483,7 @@ class _KeywordsTab extends ConsumerWidget {
       backgroundColor: AppColors.background,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.block_rounded),
+        icon: const Icon(AppIcons.block_rounded),
         label: const Text('Block keyword'),
         onPressed: () => _addDialog(context, ref),
       ),
@@ -498,8 +502,8 @@ class _KeywordsTab extends ConsumerWidget {
               itemBuilder: (_, i) {
                 final k = kws[i];
                 return ListTile(
-                  leading:
-                      const Icon(Icons.block_rounded, color: AppColors.error),
+                  leading: const Icon(AppIcons.block_rounded,
+                      color: AppColors.error),
                   title: Text('#${k.keyword}', style: AppTextStyles.bodyLarge),
                   subtitle: Text(k.reason ?? '—', style: AppTextStyles.caption),
                   trailing: TextButton(
@@ -513,7 +517,8 @@ class _KeywordsTab extends ConsumerWidget {
                         if (context.mounted) {
                           Helpers.snack(context, 'Unblocked.');
                         }
-                      } catch (e) {
+                      } catch (e, stackTrace) {
+                        Helpers.reportError(e, stackTrace);
                         if (context.mounted) {
                           Helpers.snack(context, e.toString(), isError: true);
                         }
@@ -574,7 +579,8 @@ class _KeywordsTab extends ConsumerWidget {
       ref.invalidate(adminBlockedKeywordsProvider);
       ref.invalidate(adminLogsProvider);
       if (context.mounted) Helpers.snack(context, 'Keyword blocked.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -605,7 +611,7 @@ class _LogsTab extends ConsumerWidget {
             itemBuilder: (_, i) {
               final l = list[i];
               return ListTile(
-                leading: const Icon(Icons.history_rounded),
+                leading: const Icon(AppIcons.history_rounded),
                 title: Text(
                   '${l.action} · ${l.targetType ?? '—'}',
                   style: AppTextStyles.bodyMedium,
@@ -672,7 +678,7 @@ class _ReportsTabLabel extends StatelessWidget {
             ),
             child: Text(
               count.toString(),
-              style: AppTextStyles.caption.copyWith(color: Colors.white),
+              style: AppTextStyles.caption.copyWith(color: AppColors.white),
             ),
           ),
         ],

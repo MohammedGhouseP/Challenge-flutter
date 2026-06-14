@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
-import '../core/constants/app_colors.dart';
 import '../core/constants/app_constants.dart';
-import '../core/constants/app_text_styles.dart';
+import '../core/theme/app_theme.dart';
+import '../core/notifications/notification_router.dart';
 import '../features/chat/presentation/providers/chat_provider.dart';
 import '../features/create/presentation/widgets/create_type_sheet.dart';
 import '../features/profile/presentation/providers/profile_provider.dart';
@@ -17,11 +18,32 @@ class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
   static const _items = <_NavItem>[
-    _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
-    _NavItem(icon: Icons.explore_outlined, activeIcon: Icons.explore, label: 'Explore'),
-    _NavItem(icon: Icons.add_circle_outline, activeIcon: Icons.add_circle, label: 'Create', isCreate: true),
-    _NavItem(icon: Icons.chat_bubble_outline, activeIcon: Icons.chat_bubble, label: 'Chat'),
-    _NavItem(icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
+    _NavItem(
+      icon: AppIcons.home_outlined,
+      activeIcon: AppIcons.home_rounded,
+      label: 'Home',
+    ),
+    _NavItem(
+      icon: AppIcons.explore_outlined,
+      activeIcon: AppIcons.explore,
+      label: 'Explore',
+    ),
+    _NavItem(
+      icon: AppIcons.add_circle_outline,
+      activeIcon: AppIcons.add_circle,
+      label: 'Create',
+      isCreate: true,
+    ),
+    _NavItem(
+      icon: AppIcons.chat_bubble_outline,
+      activeIcon: AppIcons.chat_bubble,
+      label: 'Chat',
+    ),
+    _NavItem(
+      icon: AppIcons.person_outline,
+      activeIcon: AppIcons.person,
+      label: 'Profile',
+    ),
   ];
 
   void _onTap(BuildContext context, int index) {
@@ -41,7 +63,7 @@ class MainShell extends ConsumerWidget {
       context,
       notification: n,
       onTap: () {
-        if (context.mounted) context.push('/notifications');
+        if (context.mounted) context.push(routeForNotificationModel(n));
       },
     );
   }
@@ -128,7 +150,11 @@ class _NotificationBell extends StatelessWidget {
       icon: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Icon(Icons.notifications_none_rounded, color: AppColors.onBackground),
+          const Icon(
+            AppIcons.notifications_none_rounded,
+            color: AppColors.textPrimary,
+            size: AppIconSizes.md,
+          ),
           if (unreadCount > 0)
             Positioned(
               right: -2,
@@ -144,10 +170,8 @@ class _NotificationBell extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   unreadCount > 99 ? '99+' : '$unreadCount',
-                  style: AppTextStyles.caption.copyWith(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: AppColors.white,
                   ),
                 ),
               ),
@@ -188,18 +212,18 @@ class _BottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
+        color: AppColors.backgroundPrimary,
+        border: Border(
+          top: BorderSide(color: AppColors.borderSubtle, width: 0.5),
+        ),
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: 56,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (i) {
               final item = items[i];
-              // Chat tab is index 3.
               final badge = i == 3 ? unreadCount : 0;
               return _NavTab(
                 item: item,
@@ -230,69 +254,96 @@ class _NavTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.muted;
+    final color = active ? AppColors.brandPrimary : AppColors.textTertiary;
 
     Widget iconWidget;
     if (item.isCreate) {
-      iconWidget = Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.4),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
+      iconWidget = AnimatedScale(
+        scale: active ? 1.04 : 1,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            gradient: AppColors.primaryGradient,
+            shape: BoxShape.circle,
+            boxShadow: AppShadows.glow,
+          ),
+          child: const Icon(
+            AppIcons.add_rounded,
+            color: AppColors.white,
+            size: AppIconSizes.navCreate,
+          ),
         ),
-        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       );
     } else {
-      final baseIcon =
-          Icon(active ? item.activeIcon : item.icon, color: color, size: 26);
-      iconWidget = badgeCount > 0
-          ? Stack(
-              clipBehavior: Clip.none,
-              children: [
-                baseIcon,
-                Positioned(
-                  right: -4,
-                  top: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: AppColors.surface, width: 1.5),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          : baseIcon;
+      final baseIcon = AnimatedScale(
+        scale: active ? 1.08 : 1,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        child: Icon(
+          active ? item.activeIcon : item.icon,
+          color: color,
+          size: active ? AppIconSizes.navActive : AppIconSizes.navInactive,
+        ),
+      );
+      iconWidget = Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          baseIcon,
+          if (badgeCount > 0)
+            Positioned(
+              right: -10,
+              top: -8,
+              child: _NavBadge(count: badgeCount),
+            ),
+        ],
+      );
     }
 
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            iconWidget,
-            if (!item.isCreate) ...[
-              const SizedBox(height: 4),
-              Text(
-                item.label,
-                style: AppTextStyles.caption.copyWith(color: color),
-              ),
-            ],
-          ],
+      child: Tooltip(
+        message: item.label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 28,
+          containedInkWell: false,
+          child: Center(
+            child: Semantics(
+              label: item.label,
+              button: true,
+              selected: active,
+              child: iconWidget,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavBadge extends StatelessWidget {
+  final int count;
+
+  const _NavBadge({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accentRed,
+        borderRadius: AppRadii.pill,
+        border: Border.all(color: AppColors.backgroundPrimary, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        count > 9 ? '9+' : '$count',
+        style: AppTextStyles.labelSmall.copyWith(
+          color: AppColors.white,
         ),
       ),
     );

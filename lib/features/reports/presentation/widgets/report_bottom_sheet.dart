@@ -56,7 +56,8 @@ class _ReportBottomSheetState extends ConsumerState<ReportBottomSheet> {
       if (!mounted) return;
       Navigator.pop(context);
       Helpers.snack(context, 'Report submitted. Thanks for letting us know.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (!mounted) return;
       Helpers.snack(
         context,
@@ -114,8 +115,9 @@ class _ReportBottomSheetState extends ConsumerState<ReportBottomSheet> {
                   backgroundColor: AppColors.surfaceVariant,
                   side: const BorderSide(color: AppColors.border),
                   labelStyle: AppTextStyles.bodyMedium.copyWith(
-                    color:
-                        _reason == reason ? Colors.white : AppColors.onSurface,
+                    color: _reason == reason
+                        ? AppColors.white
+                        : AppColors.onSurface,
                   ),
                 );
               }).toList(),
@@ -127,7 +129,7 @@ class _ReportBottomSheetState extends ConsumerState<ReportBottomSheet> {
                 onPressed: _reason == null || _submitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: _submitting
@@ -137,7 +139,7 @@ class _ReportBottomSheetState extends ConsumerState<ReportBottomSheet> {
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           valueColor:
-                              AlwaysStoppedAnimation<Color>(Colors.white),
+                              AlwaysStoppedAnimation<Color>(AppColors.white),
                         ),
                       )
                     : const Text('Submit report'),

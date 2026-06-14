@@ -8,6 +8,7 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/helpers.dart';
 import '../data/challenge_models.dart';
 import '../providers/challenges_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ChallengeCallsScreen extends ConsumerWidget {
   const ChallengeCallsScreen({super.key});
@@ -89,13 +90,13 @@ class _CallsList extends ConsumerWidget {
                       IconButton(
                         tooltip: 'Accept',
                         onPressed: () => _respond(context, ref, item, true),
-                        icon: const Icon(Icons.check_circle_outline,
+                        icon: const Icon(AppIcons.check_circle_outline,
                             color: AppColors.success),
                       ),
                       IconButton(
                         tooltip: 'Decline',
                         onPressed: () => _respond(context, ref, item, false),
-                        icon: const Icon(Icons.cancel_outlined,
+                        icon: const Icon(AppIcons.cancel_outlined,
                             color: AppColors.error),
                       ),
                     ],
@@ -124,7 +125,8 @@ class _CallsList extends ConsumerWidget {
       ref.invalidate(challengeParticipantsProvider(call.challengeId));
       ref.invalidate(myChallengeParticipantProvider(call.challengeId));
       if (context.mounted) Helpers.snack(context, 'Challenge call updated.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, '$e', isError: true);
     }
   }

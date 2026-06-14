@@ -12,6 +12,7 @@ import '../../../create/presentation/widgets/create_type_sheet.dart';
 import '../providers/explore_provider.dart';
 import '../widgets/post_grid_tile.dart';
 import 'post_modal_viewer.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ChallengeDetailScreen extends ConsumerWidget {
   final String keyword;
@@ -29,8 +30,7 @@ class ChallengeDetailScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text('Could not load #$keyword.\n$e',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium),
+                textAlign: TextAlign.center, style: AppTextStyles.bodyMedium),
           ),
         ),
         data: (data) => RefreshIndicator(
@@ -54,12 +54,12 @@ class ChallengeDetailScreen extends ConsumerWidget {
                   child: _EmptyState(
                     keyword: keyword,
                     onStart: () => context.push(
-                            '/post-creation',
-                            extra: PostCreationArgs(
-                              type: PostType.challenge,
-                              prefilledKeyword: keyword,
-                            ),
-                          ),
+                      '/post-creation',
+                      extra: PostCreationArgs(
+                        type: PostType.challenge,
+                        prefilledKeyword: keyword,
+                      ),
+                    ),
                   ),
                 )
               else
@@ -111,11 +111,11 @@ class _Header extends StatelessWidget {
         icon: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.4),
+            color: AppColors.black.withValues(alpha: 0.4),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.arrow_back_rounded,
-              color: Colors.white, size: 18),
+          child: const Icon(AppIcons.arrow_back_rounded,
+              color: AppColors.white, size: 18),
         ),
         onPressed: () => context.pop(),
       ),
@@ -131,17 +131,16 @@ class _Header extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
+                      color: AppColors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       trending ? '🔥 TRENDING' : '⚡ GROWING',
                       style: AppTextStyles.caption.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        color: AppColors.white,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -151,42 +150,42 @@ class _Header extends StatelessWidget {
                     child: Text(
                       '#$keyword',
                       style: AppTextStyles.displayMedium
-                          .copyWith(color: Colors.white),
+                          .copyWith(color: AppColors.white),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '🏆 ${Helpers.formatCount(participants)} people joined',
-                    style: AppTextStyles.bodyMedium
-                        .copyWith(color: Colors.white.withValues(alpha: 0.9)),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.white.withValues(alpha: 0.9)),
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
                     width: 200,
                     height: 40,
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.add_rounded,
-                          color: Colors.white, size: 18),
+                      icon: const Icon(AppIcons.add_rounded,
+                          color: AppColors.white, size: 18),
                       label: Text(
                         'Join Challenge',
                         style: AppTextStyles.button
-                            .copyWith(color: Colors.white),
+                            .copyWith(color: AppColors.white),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white, width: 1.5),
+                        side: const BorderSide(
+                            color: AppColors.white, width: 1.5),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        backgroundColor: Colors.white.withValues(alpha: 0.1),
+                        backgroundColor: AppColors.white.withValues(alpha: 0.1),
                       ),
-                      onPressed: () =>
-                          context.push(
-                            '/post-creation',
-                            extra: PostCreationArgs(
-                              type: PostType.challenge,
-                              prefilledKeyword: keyword,
-                            ),
-                          ),
+                      onPressed: () => context.push(
+                        '/post-creation',
+                        extra: PostCreationArgs(
+                          type: PostType.challenge,
+                          prefilledKeyword: keyword,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -233,7 +232,9 @@ class _StatsRow extends StatelessWidget {
           Expanded(
             child: _StatCard(
               label: 'Status',
-              value: stage == ChallengeStage.trending ? '🔥 Trending' : '⚡ Growing',
+              value: stage == ChallengeStage.trending
+                  ? '🔥 Trending'
+                  : '⚡ Growing',
             ),
           ),
         ],
@@ -282,7 +283,7 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
       child: Column(
         children: [
-          const Icon(Icons.emoji_events_outlined,
+          const Icon(AppIcons.emoji_events_outlined,
               color: AppColors.muted, size: 64),
           const SizedBox(height: 12),
           Text(
@@ -295,7 +296,7 @@ class _EmptyState extends StatelessWidget {
             width: double.infinity,
             height: 48,
             child: Material(
-              color: Colors.transparent,
+              color: AppColors.transparent,
               child: InkWell(
                 onTap: onStart,
                 borderRadius: BorderRadius.circular(12),
@@ -307,7 +308,7 @@ class _EmptyState extends StatelessWidget {
                   child: Center(
                     child: Text('Start Challenge',
                         style: AppTextStyles.button
-                            .copyWith(color: Colors.white)),
+                            .copyWith(color: AppColors.white)),
                   ),
                 ),
               ),

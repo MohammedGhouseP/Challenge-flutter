@@ -9,6 +9,7 @@ import '../../data/admin_report_model.dart';
 import '../../data/admin_repository.dart';
 import '../../data/reports_repository.dart';
 import '../providers/reports_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ReportDetailScreen extends ConsumerWidget {
   final String reportId;
@@ -188,7 +189,7 @@ class _PostPreview extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => const SizedBox(
                 height: 100,
-                child: Center(child: Icon(Icons.broken_image_outlined)),
+                child: Center(child: Icon(AppIcons.broken_image_outlined)),
               ),
             ),
           ),
@@ -258,7 +259,7 @@ class _HistoryCard extends StatelessWidget {
                     (action) => ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.history_rounded, size: 18),
+                      leading: const Icon(AppIcons.history_rounded, size: 18),
                       title: Text(
                         action.action,
                         style: AppTextStyles.bodyMedium,
@@ -293,24 +294,24 @@ class _ActionPanel extends ConsumerWidget {
       children: [
         OutlinedButton.icon(
           onPressed: () => _run(context, ref, 'warn'),
-          icon: const Icon(Icons.warning_amber_rounded),
+          icon: const Icon(AppIcons.warning_amber_rounded),
           label: const Text('Warn User'),
         ),
         OutlinedButton.icon(
           onPressed: () => _run(context, ref, 'ban'),
-          icon: const Icon(Icons.block_rounded),
+          icon: const Icon(AppIcons.block_rounded),
           label: const Text('Ban User'),
         ),
         if (canDelete)
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => _run(context, ref, 'delete'),
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: const Icon(AppIcons.delete_outline_rounded),
             label: const Text('Delete Content'),
           ),
         TextButton.icon(
           onPressed: () => _run(context, ref, 'dismiss'),
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(AppIcons.close_rounded),
           label: const Text('Dismiss'),
         ),
       ],
@@ -331,7 +332,8 @@ class _ActionPanel extends ConsumerWidget {
             adminNote: note.trim().isEmpty ? null : note.trim(),
           );
       if (context.mounted) Helpers.snack(context, 'Report resolved.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) {
         Helpers.snack(context, e.toString(), isError: true);
       }

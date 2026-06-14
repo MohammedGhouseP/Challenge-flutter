@@ -1,8 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_text_styles.dart';
+import '../../core/theme/app_theme.dart';
 
 class AvatarWidget extends StatelessWidget {
   final String? avatarUrl;
@@ -47,7 +46,7 @@ class AvatarWidget extends StatelessWidget {
         padding: const EdgeInsets.all(2),
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.background,
+          color: AppColors.backgroundPrimary,
         ),
         child: inner,
       ),
@@ -63,11 +62,16 @@ class AvatarWidget extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Text(
-        letter,
-        style: AppTextStyles.titleLarge.copyWith(
-          color: Colors.white,
-          fontSize: size * 0.4,
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.26),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            letter,
+            style: AppTextStyles.titleLarge.copyWith(
+              color: AppColors.white,
+            ),
+          ),
         ),
       ),
     );

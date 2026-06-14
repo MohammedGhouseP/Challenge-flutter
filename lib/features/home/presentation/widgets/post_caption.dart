@@ -37,7 +37,7 @@ class _PostCaptionState extends State<PostCaption> {
       spans.add(
         TextSpan(
           text: tag,
-          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: AppColors.primary),
           recognizer: widget.onHashtagTap == null
               ? null
               : (TapGestureRecognizer()

@@ -8,11 +8,14 @@ import '../../../challenges/data/challenge_models.dart';
 import '../../../challenges/providers/challenges_provider.dart'
     as challenge_providers;
 import '../../../challenges/widgets/challenge_discovery_widgets.dart';
+import '../../../profile/presentation/providers/profile_provider.dart';
+import '../../../profile/presentation/widgets/suggested_users_row.dart';
 import '../providers/explore_provider.dart';
 import '../widgets/post_grid_tile.dart';
 import '../widgets/search_bar_widget.dart';
 import '../widgets/search_results_view.dart';
 import 'post_modal_viewer.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 enum _ExploreTab { posts, challenges }
 
@@ -62,6 +65,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ref.invalidate(challenge_providers.trendingChallengesProvider);
     ref.invalidate(trendingChallengesProvider);
     ref.invalidate(growingChallengesProvider);
+    ref.invalidate(suggestedUsersProvider);
     await ref.read(explorePostsProvider.notifier).refresh();
   }
 
@@ -126,7 +130,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               return ListTile(
                 title: Text(category, style: AppTextStyles.bodyLarge),
                 trailing: category == _category
-                    ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                    ? const Icon(AppIcons.check_rounded,
+                        color: AppColors.primary)
                     : null,
                 onTap: () => Navigator.pop(context, category),
               );
@@ -141,7 +146,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         _challengeFilter = _ChallengeFilterMode.category;
         _category = selected;
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, '$e', isError: true);
     }
   }
@@ -173,12 +179,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             titleSpacing: 16,
             title: Text('Explore', style: AppTextStyles.headingMedium),
             toolbarHeight: 56,
-            bottom: const PreferredSize(
-              preferredSize: Size.fromHeight(72),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: SearchBarWidget(),
-              ),
+          ),
+          if (!isSearching)
+            const SliverToBoxAdapter(
+              child: SuggestedUsersRow(),
+            ),
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
+              child: SearchBarWidget(),
             ),
           ),
           if (isSearching)
@@ -278,20 +287,20 @@ class _TabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(9),
           child: Ink(
             decoration: BoxDecoration(
-              color: selected ? AppColors.primary : Colors.transparent,
+              color: selected ? AppColors.primary : AppColors.transparent,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Center(
               child: Text(
                 label,
                 style: AppTextStyles.button.copyWith(
-                  color: selected ? Colors.white : AppColors.onSurface,
+                  color: selected ? AppColors.white : AppColors.onSurface,
                 ),
               ),
             ),
@@ -365,7 +374,7 @@ class _FilterChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(10),
@@ -384,8 +393,7 @@ class _FilterChip extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.caption.copyWith(
-                  color: selected ? Colors.white : AppColors.onSurface,
-                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.white : AppColors.onSurface,
                 ),
               ),
             ),
@@ -443,7 +451,7 @@ class _ChallengeGrid extends ConsumerWidget {
               child: Column(
                 children: [
                   const Icon(
-                    Icons.emoji_events_outlined,
+                    AppIcons.emoji_events_outlined,
                     color: AppColors.muted,
                     size: 64,
                   ),
@@ -510,7 +518,7 @@ class _ExploreGrid extends ConsumerWidget {
           padding: const EdgeInsets.all(32),
           child: Column(
             children: [
-              const Icon(Icons.image_search_outlined,
+              const Icon(AppIcons.image_search_outlined,
                   color: AppColors.muted, size: 64),
               const SizedBox(height: 12),
               Text('Nothing to discover yet.', style: AppTextStyles.bodyMedium),

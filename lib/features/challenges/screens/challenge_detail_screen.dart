@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
@@ -14,6 +15,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/avatar_widget.dart';
 import '../data/challenge_models.dart';
 import '../providers/challenges_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class StructuredChallengeDetailScreen extends ConsumerStatefulWidget {
   final String challengeId;
@@ -63,17 +65,17 @@ class _StructuredChallengeDetailScreenState
           IconButton(
             tooltip: 'Call a friend',
             onPressed: _sendCall,
-            icon: const Icon(Icons.person_add_alt_1_outlined),
+            icon: const Icon(AppIcons.person_add_alt_1_outlined),
           ),
           IconButton(
             tooltip: 'Challenge calls',
             onPressed: () => context.push('/challenge-calls'),
-            icon: const Icon(Icons.call_outlined),
+            icon: const Icon(AppIcons.call_outlined),
           ),
           IconButton(
             tooltip: 'Share',
             onPressed: _share,
-            icon: const Icon(Icons.share_outlined),
+            icon: const Icon(AppIcons.share_outlined),
           ),
         ],
       ),
@@ -99,24 +101,20 @@ class _StructuredChallengeDetailScreenState
                       Text(value.description!, style: AppTextStyles.bodyMedium),
                     ],
                     const SizedBox(height: 14),
-                    _Countdown(challenge: value),
+                    _ChallengeStatusHeader(
+                      challenge: value,
+                      winnerSubmission: _winnerSubmissionFor(
+                        value,
+                        submissions.valueOrNull ?? const [],
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     AppButton(
                       label: 'Share challenge',
-                      icon: Icons.share_outlined,
+                      icon: AppIcons.share_outlined,
                       variant: AppButtonVariant.outline,
                       onPressed: _share,
                     ),
-                    if (value.status ==
-                        ChallengeDefinitionStatus.completed) ...[
-                      const SizedBox(height: 14),
-                      _WinnerBanner(
-                        participants: participants.valueOrNull,
-                        submissions: submissions.valueOrNull,
-                        loading:
-                            participants.isLoading || submissions.isLoading,
-                      ),
-                    ],
                     const SizedBox(height: 18),
                     Text('Rules', style: AppTextStyles.titleLarge),
                     const SizedBox(height: 6),
@@ -141,6 +139,10 @@ class _StructuredChallengeDetailScreenState
                           .loading,
                       onJoin: _join,
                     ),
+                    _MySubmissionRankCard(
+                      challenge: value,
+                      submissions: submissions.valueOrNull ?? const [],
+                    ),
                     if (value.creatorId == SupabaseService.currentUserId) ...[
                       const SizedBox(height: 14),
                       _CreatorActions(
@@ -149,7 +151,19 @@ class _StructuredChallengeDetailScreenState
                         submissionsLoading: submissions.isLoading,
                         submissionsError: submissions.hasError,
                         onOpenVoting: () => _openVoting(value),
-                        onComplete: () => _completeChallenge(
+                        onPickWinner: () => _pickWinner(
+                          value,
+                          submissions.valueOrNull ?? const [],
+                        ),
+                      ),
+                    ],
+                    if (value.status ==
+                        ChallengeDefinitionStatus.completed) ...[
+                      const SizedBox(height: 18),
+                      Text('Winner', style: AppTextStyles.titleLarge),
+                      const SizedBox(height: 10),
+                      _WinnerSection(
+                        submission: _winnerSubmissionFor(
                           value,
                           submissions.valueOrNull ?? const [],
                         ),
@@ -163,17 +177,19 @@ class _StructuredChallengeDetailScreenState
                           Expanded(
                             child: AppButton(
                               label: 'Submit proof',
-                              icon: Icons.upload_rounded,
-                              onPressed: () => context.push(
-                                '/challenges/${widget.challengeId}/submit',
-                              ),
+                              icon: AppIcons.upload_rounded,
+                              onPressed: value.isJoinable
+                                  ? () => context.push(
+                                        '/challenges/${widget.challengeId}/submit',
+                                      )
+                                  : null,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: AppButton(
                               label: 'Vote',
-                              icon: Icons.how_to_vote_outlined,
+                              icon: AppIcons.how_to_vote_outlined,
                               variant: AppButtonVariant.outline,
                               onPressed: () => context.push(
                                 '/challenges/${widget.challengeId}/vote',
@@ -190,9 +206,11 @@ class _StructuredChallengeDetailScreenState
                             const Center(child: CircularProgressIndicator()),
                         error: (e, _) => Text('Could not load proof: $e'),
                         data: (items) => _SubmissionsGrid(
+                          challenge: value,
                           items: items,
-                          canReview:
-                              value.creatorId == SupabaseService.currentUserId,
+                          canReview: value.creatorId ==
+                                  SupabaseService.currentUserId &&
+                              value.status == ChallengeDefinitionStatus.active,
                           onReview: _review,
                         ),
                       ),
@@ -217,16 +235,20 @@ class _StructuredChallengeDetailScreenState
     ref.invalidate(myChallengeParticipantProvider(widget.challengeId));
     ref.invalidate(challengeSubmissionsProvider(widget.challengeId));
     ref.invalidate(linkedHashtagPostsProvider);
+    ref.invalidate(challengeWinnerAnnouncementsProvider);
   }
 
   Future<void> _share() async {
-    final link = Uri(
-      scheme: 'challengeapp',
-      host: 'challenge',
-      queryParameters: {'challenge_id': widget.challengeId},
-    ).toString();
+    final challenge = ref.read(challengeDetailProvider(widget.challengeId));
+    final title = challenge.valueOrNull?.title ?? 'this challenge';
+    final link = 'daredrop://challenge/${widget.challengeId}';
     await Clipboard.setData(ClipboardData(text: link));
-    if (mounted) Helpers.snack(context, 'Challenge link copied.');
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Join my challenge: $title $link',
+        subject: title,
+      ),
+    );
   }
 
   Future<void> _sendCall() async {
@@ -280,7 +302,8 @@ class _StructuredChallengeDetailScreenState
       );
       ref.invalidate(challengeCallsProvider);
       if (mounted) Helpers.snack(context, 'Challenge call sent.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, '$e', isError: true);
     }
   }
@@ -307,13 +330,15 @@ class _StructuredChallengeDetailScreenState
       ref.invalidate(discoverableChallengesProvider);
       ref.invalidate(trendingChallengesProvider);
       ref.invalidate(unifiedChallengesProvider);
+      ref.invalidate(challengeWinnerAnnouncementsProvider);
       if (mounted) Helpers.snack(context, 'Voting is now open.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, '$e', isError: true);
     }
   }
 
-  Future<void> _completeChallenge(
+  Future<void> _pickWinner(
     ChallengeDefinitionModel challenge,
     List<ChallengeSubmissionModel> submissions,
   ) async {
@@ -327,25 +352,71 @@ class _StructuredChallengeDetailScreenState
         if (submitted != 0) return submitted;
         return a.id.compareTo(b.id);
       });
-    final winner = accepted.isEmpty ? null : accepted.first;
-    final tiedTopCount = winner == null
-        ? 0
-        : accepted.where((item) => item.voteCount == winner.voteCount).length;
+    if (accepted.isEmpty) {
+      Helpers.snack(context, 'Accept at least one submission first.',
+          isError: true);
+      return;
+    }
 
-    final confirmed = await showDialog<bool>(
+    final selected = await showModalBottomSheet<ChallengeSubmissionModel>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => PickWinnerBottomSheet(submissions: accepted),
+    );
+    if (selected == null || !mounted) return;
+
+    final confirmed = await _confirmWinner(selected);
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await creatorSelectChallengeWinner(
+        ref,
+        challengeId: challenge.id,
+        submissionId: selected.id,
+      );
+      if (!mounted) return;
+      Helpers.snack(context, 'Winner selected.');
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
+      if (mounted) Helpers.snack(context, '$e', isError: true);
+    }
+  }
+
+  Future<bool?> _confirmWinner(ChallengeSubmissionModel winner) {
+    return showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text(
-          winner == null ? 'Complete challenge?' : 'End voting?',
-          style: AppTextStyles.headingSmall,
-        ),
-        content: Text(
-          winner == null
-              ? 'There are no accepted submissions. The challenge will be completed without a winner.'
-              : 'Winner: @${winner.user?.username ?? 'unknown'} with ${winner.voteCount} votes.'
-                  '${tiedTopCount > 1 ? '\n\nTop vote count is tied, so the earliest submitted proof wins.' : ''}',
-          style: AppTextStyles.bodyMedium,
+        title: Text('Pick this winner?', style: AppTextStyles.headingSmall),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _WinnerPreview(submission: winner, size: 120),
+            const SizedBox(height: 12),
+            Text(
+              '@${winner.user?.username ?? 'unknown'}',
+              style: AppTextStyles.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${winner.voteCount} votes',
+              style: AppTextStyles.bodySmall,
+            ),
+            if (winner.caption?.isNotEmpty == true) ...[
+              const SizedBox(height: 8),
+              Text(
+                winner.caption!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodyMedium,
+              ),
+            ],
+          ],
         ),
         actions: [
           TextButton(
@@ -354,35 +425,11 @@ class _StructuredChallengeDetailScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Complete'),
+            child: const Text('Confirm winner'),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-
-    try {
-      final winnerId =
-          await ref.read(challengesRepositoryProvider).completeChallenge(
-                challengeId: challenge.id,
-                winnerSubmissionId: winner?.id,
-              );
-      ref.invalidate(challengeDetailProvider(widget.challengeId));
-      ref.invalidate(challengeParticipantsProvider(widget.challengeId));
-      ref.invalidate(challengeSubmissionsProvider(widget.challengeId));
-      ref.invalidate(discoverableChallengesProvider);
-      ref.invalidate(trendingChallengesProvider);
-      ref.invalidate(unifiedChallengesProvider);
-      if (!mounted) return;
-      Helpers.snack(
-        context,
-        winnerId == null
-            ? 'Challenge completed without a winner.'
-            : 'Challenge completed. Winner selected!',
-      );
-    } catch (e) {
-      if (mounted) Helpers.snack(context, '$e', isError: true);
-    }
   }
 
   Future<void> _review(
@@ -395,145 +442,398 @@ class _StructuredChallengeDetailScreenState
           .reviewSubmission(submission.id, status);
       ref.invalidate(challengeSubmissionsProvider(widget.challengeId));
       if (mounted) Helpers.snack(context, 'Submission ${status.name}.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, '$e', isError: true);
     }
   }
 }
 
-class _WinnerBanner extends StatelessWidget {
-  final List<ChallengeParticipantModel>? participants;
-  final List<ChallengeSubmissionModel>? submissions;
-  final bool loading;
+class _ChallengeStatusHeader extends StatelessWidget {
+  final ChallengeDefinitionModel challenge;
+  final ChallengeSubmissionModel? winnerSubmission;
 
-  const _WinnerBanner({
-    required this.participants,
-    required this.submissions,
-    required this.loading,
+  const _ChallengeStatusHeader({
+    required this.challenge,
+    required this.winnerSubmission,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return const _StatusBox(
-        text: 'Loading final result...',
-        color: AppColors.success,
+    final now = DateTime.now();
+    if (challenge.status == ChallengeDefinitionStatus.completed) {
+      final username = winnerSubmission?.user?.username;
+      return _StatusPanel(
+        color: AppColors.accentGold,
+        icon: AppIcons.workspace_premium_rounded,
+        title: 'COMPLETED',
+        body: username == null ? 'Challenge completed' : 'Winner: @$username',
+        avatar: winnerSubmission?.user == null
+            ? null
+            : AvatarWidget(
+                avatarUrl: winnerSubmission!.user?.avatarUrl,
+                fallbackText: winnerSubmission!.user?.username,
+                size: 34,
+                showRing: true,
+              ),
+      );
+    }
+    if (challenge.status == ChallengeDefinitionStatus.voting) {
+      final closesAt = challenge.endsAt.add(const Duration(hours: 24));
+      final remaining = closesAt.difference(now);
+      return _StatusPanel(
+        color: AppColors.accentAmber,
+        icon: AppIcons.how_to_vote_outlined,
+        title: 'VOTING',
+        body: remaining.isNegative
+            ? 'Voting is closing soon'
+            : 'Voting closes in ${_formatDuration(remaining)}',
+      );
+    }
+    if (challenge.status == ChallengeDefinitionStatus.stopped) {
+      return const _StatusPanel(
+        color: AppColors.error,
+        icon: AppIcons.stop_circle_outlined,
+        title: 'STOPPED',
+        body: 'Challenge stopped',
       );
     }
 
-    final winnerParticipant = _winnerParticipant(participants ?? const []);
-    final winnerSubmission = _winnerSubmission(
-      winnerParticipant: winnerParticipant,
-      submissions: submissions ?? const [],
+    final target = now.isBefore(challenge.startsAt)
+        ? challenge.startsAt
+        : challenge.endsAt;
+    final remaining = target.difference(now);
+    final active = challenge.status == ChallengeDefinitionStatus.active &&
+        now.isAfter(challenge.startsAt) &&
+        now.isBefore(challenge.endsAt);
+    return _StatusPanel(
+      color: active ? AppColors.success : AppColors.primary,
+      icon: active ? AppIcons.play_circle_outline : AppIcons.schedule_rounded,
+      title: active ? 'ACTIVE' : challenge.status.name.toUpperCase(),
+      body: remaining.isNegative
+          ? 'Submission window ended'
+          : '${now.isBefore(challenge.startsAt) ? 'Starts' : 'Ends'} in ${_formatDuration(remaining)}',
     );
+  }
+}
 
-    if (winnerParticipant == null && winnerSubmission == null) {
+class _StatusPanel extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String body;
+  final Widget? avatar;
+
+  const _StatusPanel({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.avatar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.caption.copyWith(
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(body, style: AppTextStyles.titleMedium),
+              ],
+            ),
+          ),
+          if (avatar != null) ...[
+            const SizedBox(width: 10),
+            avatar!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _WinnerSection extends StatelessWidget {
+  final ChallengeSubmissionModel? submission;
+
+  const _WinnerSection({required this.submission});
+
+  @override
+  Widget build(BuildContext context) {
+    final item = submission;
+    if (item == null) {
       return const _StatusBox(
         text: 'Challenge completed without a winner',
         color: AppColors.muted,
       );
     }
 
-    final username = winnerParticipant?.user?.username ??
-        winnerSubmission?.user?.username ??
-        'unknown';
-
     return Container(
-      padding: const EdgeInsets.all(12),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.success, width: 1.4),
+        border: Border.all(color: AppColors.accentGold, width: 1.4),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _WinnerPreview(submission: winnerSubmission),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.accentGold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
                   'Winner',
                   style: AppTextStyles.caption.copyWith(
-                    color: AppColors.success,
-                    fontWeight: FontWeight.w800,
+                    color: AppColors.accentGold,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '@$username',
+              ),
+              const Spacer(),
+              Text('${item.voteCount} votes', style: AppTextStyles.bodySmall),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _WinnerPreview(submission: item, size: 210),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              AvatarWidget(
+                avatarUrl: item.user?.avatarUrl,
+                fallbackText: item.user?.username,
+                size: 38,
+                showRing: true,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '@${item.user?.username ?? 'unknown'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.titleMedium,
                 ),
-                if (winnerSubmission != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '${winnerSubmission.voteCount} votes',
-                    style: AppTextStyles.bodySmall,
-                  ),
-                  if (winnerSubmission.caption?.isNotEmpty == true) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      winnerSubmission.caption!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall,
-                    ),
-                  ],
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
+          if (item.caption?.isNotEmpty == true) ...[
+            const SizedBox(height: 8),
+            Text(
+              item.caption!,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodyMedium,
+            ),
+          ],
         ],
       ),
     );
   }
+}
 
-  ChallengeParticipantModel? _winnerParticipant(
-    List<ChallengeParticipantModel> participants,
-  ) {
-    for (final participant in participants) {
-      if (participant.status == ChallengeParticipantStatus.winner) {
-        return participant;
-      }
+class _MySubmissionRankCard extends StatelessWidget {
+  final ChallengeDefinitionModel challenge;
+  final List<ChallengeSubmissionModel> submissions;
+
+  const _MySubmissionRankCard({
+    required this.challenge,
+    required this.submissions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (challenge.status != ChallengeDefinitionStatus.voting &&
+        challenge.status != ChallengeDefinitionStatus.completed) {
+      return const SizedBox.shrink();
     }
-    return null;
-  }
-
-  ChallengeSubmissionModel? _winnerSubmission({
-    required ChallengeParticipantModel? winnerParticipant,
-    required List<ChallengeSubmissionModel> submissions,
-  }) {
-    final accepted = submissions
-        .where((item) => item.status == ChallengeSubmissionStatus.accepted)
-        .toList()
-      ..sort((a, b) {
-        final votes = b.voteCount.compareTo(a.voteCount);
-        if (votes != 0) return votes;
-        final submitted = a.submittedAt.compareTo(b.submittedAt);
-        if (submitted != 0) return submitted;
-        return a.id.compareTo(b.id);
-      });
-
-    if (winnerParticipant != null) {
-      for (final submission in accepted) {
-        if (submission.userId == winnerParticipant.userId) {
-          return submission;
-        }
-      }
+    final uid = SupabaseService.currentUserId;
+    if (uid == null) return const SizedBox.shrink();
+    final mine = submissions.where((item) => item.userId == uid).firstOrNull;
+    if (mine == null || mine.status != ChallengeSubmissionStatus.accepted) {
+      return const SizedBox.shrink();
     }
-
-    return accepted.isEmpty ? null : accepted.first;
+    final rank = mine.finalRank ?? _rankFor(mine, submissions);
+    if (rank == null) return const SizedBox.shrink();
+    final label = challenge.status == ChallengeDefinitionStatus.completed
+        ? 'Your final rank'
+        : 'Your current rank';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(AppIcons.leaderboard_outlined, color: AppColors.primary),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, style: AppTextStyles.titleMedium)),
+            Text('#$rank', style: AppTextStyles.headingSmall),
+          ],
+        ),
+      ),
+    );
   }
+}
+
+class PickWinnerBottomSheet extends StatelessWidget {
+  final List<ChallengeSubmissionModel> submissions;
+
+  const PickWinnerBottomSheet({super.key, required this.submissions});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Pick Winner', style: AppTextStyles.headingSmall),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.58,
+              child: ListView.separated(
+                itemCount: submissions.length,
+                separatorBuilder: (_, __) =>
+                    const Divider(color: AppColors.divider),
+                itemBuilder: (_, index) {
+                  final item = submissions[index];
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: _SubmissionThumb(submission: item),
+                    title: Text(
+                      '@${item.user?.username ?? 'unknown'}',
+                      style: AppTextStyles.titleMedium,
+                    ),
+                    subtitle: Text(
+                      '${item.voteCount} votes'
+                      '${item.caption?.isNotEmpty == true ? ' - ${item.caption}' : ''}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall,
+                    ),
+                    trailing:
+                        Text('#${index + 1}', style: AppTextStyles.titleMedium),
+                    onTap: () => Navigator.pop(context, item),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubmissionThumb extends StatelessWidget {
+  final ChallengeSubmissionModel submission;
+
+  const _SubmissionThumb({required this.submission});
+
+  @override
+  Widget build(BuildContext context) {
+    return _WinnerPreview(submission: submission, size: 52);
+  }
+}
+
+extension _FirstOrNull<T> on Iterable<T> {
+  T? get firstOrNull {
+    final iterator = this.iterator;
+    return iterator.moveNext() ? iterator.current : null;
+  }
+}
+
+ChallengeSubmissionModel? _winnerSubmissionFor(
+  ChallengeDefinitionModel challenge,
+  List<ChallengeSubmissionModel> submissions,
+) {
+  if (challenge.winnerSubmission != null) return challenge.winnerSubmission;
+  final id = challenge.winnerSubmissionId;
+  if (id == null) return null;
+  return submissions.where((item) => item.id == id).firstOrNull;
+}
+
+int? _rankFor(
+  ChallengeSubmissionModel target,
+  List<ChallengeSubmissionModel> submissions,
+) {
+  final ranked = submissions
+      .where((item) => item.status == ChallengeSubmissionStatus.accepted)
+      .toList()
+    ..sort((a, b) {
+      final votes = b.voteCount.compareTo(a.voteCount);
+      if (votes != 0) return votes;
+      final submitted = a.submittedAt.compareTo(b.submittedAt);
+      if (submitted != 0) return submitted;
+      return a.id.compareTo(b.id);
+    });
+  final index = ranked.indexWhere((item) => item.id == target.id);
+  return index == -1 ? null : index + 1;
+}
+
+String _formatDuration(Duration duration) {
+  final safe = duration.isNegative ? Duration.zero : duration;
+  final days = safe.inDays;
+  final hours = safe.inHours.remainder(24);
+  final minutes = safe.inMinutes.remainder(60);
+  if (days > 0) return '${days}d ${hours}h';
+  if (hours > 0) return '${hours}h ${minutes}m';
+  return '${minutes}m';
 }
 
 class _WinnerPreview extends StatelessWidget {
   final ChallengeSubmissionModel? submission;
+  final double size;
 
-  const _WinnerPreview({required this.submission});
+  const _WinnerPreview({required this.submission, this.size = 72});
 
   @override
   Widget build(BuildContext context) {
@@ -544,14 +844,14 @@ class _WinnerPreview extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: SizedBox(
-        width: 72,
-        height: 72,
+        width: size,
+        height: size,
         child: mediaUrl == null
             ? Container(
                 color: AppColors.surfaceVariant,
                 alignment: Alignment.center,
                 child: const Icon(
-                  Icons.workspace_premium_outlined,
+                  AppIcons.workspace_premium_outlined,
                   color: AppColors.success,
                 ),
               )
@@ -560,7 +860,7 @@ class _WinnerPreview extends StatelessWidget {
                     color: AppColors.surfaceVariant,
                     alignment: Alignment.center,
                     child: const Icon(
-                      Icons.play_circle_outline_rounded,
+                      AppIcons.play_circle_outline_rounded,
                       color: AppColors.muted,
                     ),
                   )
@@ -662,7 +962,7 @@ class _LinkedPostTile extends StatelessWidget {
               color: AppColors.surfaceVariant,
               alignment: Alignment.center,
               child: const Icon(
-                Icons.play_circle_outline_rounded,
+                AppIcons.play_circle_outline_rounded,
                 color: AppColors.muted,
               ),
             )
@@ -683,8 +983,8 @@ class _LinkedPostTile extends StatelessWidget {
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.56),
-                    Colors.transparent,
+                    AppColors.black.withValues(alpha: 0.56),
+                    AppColors.transparent,
                   ],
                 ),
               ),
@@ -692,7 +992,7 @@ class _LinkedPostTile extends StatelessWidget {
                 '@${post.author?.username ?? 'unknown'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption.copyWith(color: Colors.white),
+                style: AppTextStyles.caption.copyWith(color: AppColors.white),
               ),
             ),
           ),
@@ -717,8 +1017,8 @@ class _Cover extends StatelessWidget {
               decoration:
                   const BoxDecoration(gradient: AppColors.primaryGradient),
               child: const Center(
-                child: Icon(Icons.emoji_events_outlined,
-                    size: 76, color: Colors.white),
+                child: Icon(AppIcons.emoji_events_outlined,
+                    size: 76, color: AppColors.white),
               ),
             )
           : Image.network(
@@ -727,52 +1027,6 @@ class _Cover extends StatelessWidget {
               errorBuilder: (_, __, ___) =>
                   Container(color: AppColors.surfaceVariant),
             ),
-    );
-  }
-}
-
-class _Countdown extends StatelessWidget {
-  final ChallengeDefinitionModel challenge;
-
-  const _Countdown({required this.challenge});
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    if (challenge.status == ChallengeDefinitionStatus.completed) {
-      return const _StatusBox(
-        text: 'Challenge completed',
-        color: AppColors.success,
-      );
-    }
-    if (challenge.status == ChallengeDefinitionStatus.voting) {
-      return const _StatusBox(
-        text: 'Voting is open',
-        color: AppColors.secondary,
-      );
-    }
-    if (challenge.status == ChallengeDefinitionStatus.stopped) {
-      return const _StatusBox(
-        text: 'Challenge stopped',
-        color: AppColors.error,
-      );
-    }
-
-    final target = now.isBefore(challenge.startsAt)
-        ? challenge.startsAt
-        : challenge.endsAt;
-    final remaining = target.difference(now);
-    final ended = remaining.isNegative;
-    final prefix = now.isBefore(challenge.startsAt) ? 'Starts in' : 'Ends in';
-    final text = ended
-        ? 'Submission window ended'
-        : '$prefix ${remaining.inDays}d '
-            '${remaining.inHours.remainder(24)}h '
-            '${remaining.inMinutes.remainder(60)}m '
-            '${remaining.inSeconds.remainder(60)}s';
-    return _StatusBox(
-      text: text,
-      color: ended ? AppColors.muted : AppColors.primary,
     );
   }
 }
@@ -913,7 +1167,7 @@ class _CreatorActions extends StatelessWidget {
   final bool submissionsLoading;
   final bool submissionsError;
   final VoidCallback onOpenVoting;
-  final VoidCallback onComplete;
+  final VoidCallback onPickWinner;
 
   const _CreatorActions({
     required this.challenge,
@@ -921,34 +1175,53 @@ class _CreatorActions extends StatelessWidget {
     required this.submissionsLoading,
     required this.submissionsError,
     required this.onOpenVoting,
-    required this.onComplete,
+    required this.onPickWinner,
   });
 
   @override
   Widget build(BuildContext context) {
     if (challenge.status == ChallengeDefinitionStatus.voting) {
-      final acceptedCount = (submissions ?? const [])
+      final accepted = (submissions ?? const [])
           .where((item) => item.status == ChallengeSubmissionStatus.accepted)
-          .length;
+          .toList()
+        ..sort((a, b) {
+          final votes = b.voteCount.compareTo(a.voteCount);
+          if (votes != 0) return votes;
+          final submitted = a.submittedAt.compareTo(b.submittedAt);
+          if (submitted != 0) return submitted;
+          return a.id.compareTo(b.id);
+        });
+      final leader = accepted.isEmpty ? null : accepted.first;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             submissionsError
                 ? 'Could not load submissions. Refresh before completing.'
-                : '$acceptedCount accepted submissions ready for results.',
+                : leader == null
+                    ? 'No accepted submissions are ready for voting.'
+                    : 'Leading: @${leader.user?.username ?? 'unknown'} with ${leader.voteCount} votes.',
             style: AppTextStyles.bodySmall,
           ),
           const SizedBox(height: 8),
           AppButton(
-            label: 'Complete challenge',
-            icon: Icons.workspace_premium_outlined,
+            label: 'Pick Winner Now',
+            icon: AppIcons.workspace_premium_outlined,
             loading: submissionsLoading,
             variant: AppButtonVariant.outline,
             onPressed:
-                submissionsLoading || submissionsError ? null : onComplete,
+                submissionsLoading || submissionsError || accepted.isEmpty
+                    ? null
+                    : onPickWinner,
           ),
         ],
+      );
+    }
+
+    if (challenge.status == ChallengeDefinitionStatus.completed) {
+      return Text(
+        'Winner has been declared.',
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.success),
       );
     }
 
@@ -960,17 +1233,22 @@ class _CreatorActions extends StatelessWidget {
     }
     final votingReady = !DateTime.now().isBefore(challenge.endsAt);
     if (!votingReady) {
+      final pendingCount = (submissions ?? const [])
+          .where((item) => item.status == ChallengeSubmissionStatus.pending)
+          .length;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Voting opens after the submission window ends.',
+            pendingCount == 0
+                ? 'Review pending submissions here. Voting opens after the submission window ends.'
+                : '$pendingCount pending submissions need review. Voting opens after the submission window ends.',
             style: AppTextStyles.bodySmall,
           ),
           const SizedBox(height: 8),
           const AppButton(
             label: 'Open voting',
-            icon: Icons.how_to_vote_outlined,
+            icon: AppIcons.how_to_vote_outlined,
             variant: AppButtonVariant.outline,
             onPressed: null,
           ),
@@ -979,7 +1257,7 @@ class _CreatorActions extends StatelessWidget {
     }
     return AppButton(
       label: 'Open voting',
-      icon: Icons.how_to_vote_outlined,
+      icon: AppIcons.how_to_vote_outlined,
       variant: AppButtonVariant.outline,
       onPressed: onOpenVoting,
     );
@@ -987,6 +1265,7 @@ class _CreatorActions extends StatelessWidget {
 }
 
 class _SubmissionsGrid extends StatelessWidget {
+  final ChallengeDefinitionModel challenge;
   final List<ChallengeSubmissionModel> items;
   final bool canReview;
   final void Function(
@@ -995,6 +1274,7 @@ class _SubmissionsGrid extends StatelessWidget {
   ) onReview;
 
   const _SubmissionsGrid({
+    required this.challenge,
     required this.items,
     required this.canReview,
     required this.onReview,
@@ -1032,7 +1312,7 @@ class _SubmissionsGrid extends StatelessWidget {
           preview = _isVideoUrl(item.mediaUrls.first)
               ? Container(
                   color: AppColors.surfaceVariant,
-                  child: const Icon(Icons.play_circle_outline_rounded),
+                  child: const Icon(AppIcons.play_circle_outline_rounded),
                 )
               : Image.network(
                   item.mediaUrls.first,
@@ -1045,11 +1325,19 @@ class _SubmissionsGrid extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             preview,
+            Positioned(
+              top: 6,
+              left: 6,
+              child: _SubmissionBadge(
+                text: _submissionBadgeText(item),
+                highlighted: challenge.winnerSubmissionId == item.id,
+              ),
+            ),
             if (canReview && item.status == ChallengeSubmissionStatus.pending)
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Container(
-                  color: Colors.black54,
+                  color: AppColors.black54,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
@@ -1058,7 +1346,7 @@ class _SubmissionsGrid extends StatelessWidget {
                         constraints: const BoxConstraints(),
                         onPressed: () =>
                             onReview(item, ChallengeSubmissionStatus.accepted),
-                        icon: const Icon(Icons.check,
+                        icon: const Icon(AppIcons.check,
                             size: 18, color: AppColors.success),
                       ),
                       IconButton(
@@ -1066,7 +1354,7 @@ class _SubmissionsGrid extends StatelessWidget {
                         constraints: const BoxConstraints(),
                         onPressed: () =>
                             onReview(item, ChallengeSubmissionStatus.rejected),
-                        icon: const Icon(Icons.close,
+                        icon: const Icon(AppIcons.close,
                             size: 18, color: AppColors.error),
                       ),
                     ],
@@ -1076,6 +1364,48 @@ class _SubmissionsGrid extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  String _submissionBadgeText(ChallengeSubmissionModel item) {
+    if (challenge.winnerSubmissionId == item.id) return 'Winner';
+    if (challenge.status == ChallengeDefinitionStatus.completed &&
+        item.finalRank != null) {
+      return '#${item.finalRank}';
+    }
+    if (challenge.status == ChallengeDefinitionStatus.voting &&
+        item.status == ChallengeSubmissionStatus.accepted) {
+      return '${item.voteCount} votes';
+    }
+    return item.status.name;
+  }
+}
+
+class _SubmissionBadge extends StatelessWidget {
+  final String text;
+  final bool highlighted;
+
+  const _SubmissionBadge({
+    required this.text,
+    required this.highlighted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: highlighted
+            ? AppColors.accentGold
+            : AppColors.black.withValues(alpha: 0.58),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: AppTextStyles.caption.copyWith(
+          color: highlighted ? AppColors.black : AppColors.white,
+        ),
+      ),
     );
   }
 }

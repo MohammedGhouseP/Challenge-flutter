@@ -1,17 +1,18 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/xfile_image_preview.dart';
 import '../data/challenge_models.dart';
 import '../providers/challenges_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class SubmitProofScreen extends ConsumerStatefulWidget {
   final String challengeId;
@@ -25,7 +26,7 @@ class SubmitProofScreen extends ConsumerStatefulWidget {
 class _SubmitProofScreenState extends ConsumerState<SubmitProofScreen> {
   final _picker = ImagePicker();
   final _caption = TextEditingController();
-  File? _media;
+  XFile? _media;
 
   @override
   void dispose() {
@@ -59,15 +60,25 @@ class _SubmitProofScreenState extends ConsumerState<SubmitProofScreen> {
             if (_media != null)
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  _media!,
+                child: SizedBox(
                   height: 220,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 140,
-                    color: AppColors.surfaceVariant,
-                    child: const Icon(Icons.videocam_outlined),
-                  ),
+                  width: double.infinity,
+                  child: _isVideoFile(_media!)
+                      ? Container(
+                          color: AppColors.surfaceVariant,
+                          alignment: Alignment.center,
+                          child: const Icon(AppIcons.videocam_outlined),
+                        )
+                      : XFileImagePreview(
+                          file: _media!,
+                          fit: BoxFit.cover,
+                          placeholderBuilder: (_) =>
+                              Container(color: AppColors.surfaceVariant),
+                          errorBuilder: (_) => Container(
+                            color: AppColors.surfaceVariant,
+                            child: const Icon(AppIcons.videocam_outlined),
+                          ),
+                        ),
                 ),
               ),
             if (value.proofType != ChallengeProofType.text) ...[
@@ -75,7 +86,7 @@ class _SubmitProofScreenState extends ConsumerState<SubmitProofScreen> {
               AppButton(
                 label: _media == null ? 'Pick photo or video' : 'Change media',
                 variant: AppButtonVariant.outline,
-                icon: Icons.add_photo_alternate_outlined,
+                icon: AppIcons.add_photo_alternate_outlined,
                 onPressed: () => _pickMedia(value.proofType),
               ),
             ],
@@ -115,7 +126,7 @@ class _SubmitProofScreenState extends ConsumerState<SubmitProofScreen> {
         await _picker.pickMedia(),
     };
     if (picked == null) return;
-    setState(() => _media = File(picked.path));
+    setState(() => _media = picked);
   }
 
   Future<void> _submit(
@@ -149,4 +160,13 @@ class _SubmitProofScreenState extends ConsumerState<SubmitProofScreen> {
       Helpers.snack(context, error ?? 'Could not submit proof.', isError: true);
     }
   }
+}
+
+bool _isVideoFile(XFile file) {
+  final mime = file.mimeType;
+  if (mime != null) return mime.startsWith('video/');
+  final source = file.name.isNotEmpty ? file.name : file.path;
+  final ext = p.extension(source).toLowerCase();
+  return {'.mp4', '.mov', '.m4v', '.webm', '.3gp', '.avi', '.mkv'}
+      .contains(ext);
 }

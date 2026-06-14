@@ -1,8 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../core/utils/validators.dart';
@@ -11,6 +14,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/gradient_text.dart';
 import '../providers/auth_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -59,10 +63,23 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     if (!mounted) return;
     if (ok) {
       Helpers.snack(context, 'Account created. Welcome!');
-      context.go('/home');
+      final landing =
+          await resolveAuthedLanding(ref.read(authRepositoryProvider));
+      if (!mounted) return;
+      context.go(landing);
     } else {
       final err = ref.read(authControllerProvider).error;
       if (err != null) Helpers.snack(context, err, isError: true);
+    }
+  }
+
+  Future<void> _openUrl(String url) async {
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      Helpers.snack(context, 'Could not open $url', isError: true);
     }
   }
 
@@ -76,7 +93,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.onBackground),
+          icon: const Icon(AppIcons.arrow_back, color: AppColors.onBackground),
           onPressed: () => context.go('/login'),
         ),
       ),
@@ -102,7 +119,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _username,
                   label: 'Username',
                   hint: 'unique_handle',
-                  prefixIcon: Icons.alternate_email,
+                  prefixIcon: AppIcons.alternate_email,
                   validator: Validators.username,
                 ),
                 const SizedBox(height: 16),
@@ -110,7 +127,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _email,
                   label: 'Email',
                   hint: 'you@example.com',
-                  prefixIcon: Icons.mail_outline,
+                  prefixIcon: AppIcons.mail_outline,
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
                 ),
@@ -119,7 +136,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _password,
                   label: 'Password',
                   hint: '8+ chars, upper, number, symbol',
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: AppIcons.lock_outline,
                   obscureText: true,
                   validator: Validators.password,
                 ),
@@ -129,7 +146,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   controller: _confirm,
                   label: 'Confirm password',
                   hint: 'Re-enter password',
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: AppIcons.lock_outline,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   validator: (v) =>
@@ -141,6 +158,32 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   label: 'Sign up',
                   loading: auth.loading,
                   onPressed: auth.loading ? null : _onSubmit,
+                ),
+                const SizedBox(height: 12),
+                Text.rich(
+                  TextSpan(
+                    style: AppTextStyles.caption,
+                    children: [
+                      const TextSpan(text: 'By signing up you agree to our '),
+                      TextSpan(
+                        text: 'Terms of Service',
+                        style: AppTextStyles.link,
+                        recognizer: TapGestureRecognizer()
+                          ..onTap =
+                              () => _openUrl(AppConstants.termsOfServiceUrl),
+                      ),
+                      const TextSpan(text: ' and '),
+                      TextSpan(
+                        text: 'Privacy Policy',
+                        style: AppTextStyles.link,
+                        recognizer: TapGestureRecognizer()
+                          ..onTap =
+                              () => _openUrl(AppConstants.privacyPolicyUrl),
+                      ),
+                      const TextSpan(text: '.'),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
                 Row(

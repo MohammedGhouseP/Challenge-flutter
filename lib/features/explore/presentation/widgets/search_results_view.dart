@@ -14,6 +14,7 @@ import '../../../challenges/providers/challenges_provider.dart'
     as structured_providers;
 import '../../../challenges/widgets/challenge_discovery_widgets.dart';
 import '../providers/explore_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class SearchResultsView extends ConsumerWidget {
   const SearchResultsView({super.key});
@@ -98,8 +99,8 @@ class _StructuredChallengeRow extends StatelessWidget {
                     gradient: AppColors.primaryGradient,
                   ),
                   child: const Icon(
-                    Icons.emoji_events_outlined,
-                    color: Colors.white,
+                    AppIcons.emoji_events_outlined,
+                    color: AppColors.white,
                   ),
                 )
               : Image.network(
@@ -108,7 +109,7 @@ class _StructuredChallengeRow extends StatelessWidget {
                   errorBuilder: (_, __, ___) => Container(
                     color: AppColors.surfaceVariant,
                     child: const Icon(
-                      Icons.broken_image_outlined,
+                      AppIcons.broken_image_outlined,
                       color: AppColors.muted,
                     ),
                   ),
@@ -130,7 +131,7 @@ class _StructuredChallengeRow extends StatelessWidget {
         style: AppTextStyles.bodySmall,
       ),
       trailing: const Icon(
-        Icons.chevron_right_rounded,
+        AppIcons.chevron_right_rounded,
         color: AppColors.muted,
       ),
     );
@@ -153,8 +154,8 @@ class _HashtagRow extends StatelessWidget {
           gradient: AppColors.primaryGradient,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(Icons.emoji_events_rounded,
-            color: Colors.white, size: 22),
+        child: const Icon(AppIcons.emoji_events_rounded,
+            color: AppColors.white, size: 22),
       ),
       title: Text('#${challenge.keyword}', style: AppTextStyles.titleMedium),
       subtitle: Text(
@@ -173,8 +174,6 @@ class _HashtagRow extends StatelessWidget {
           trending ? '🔥 TRENDING' : '⚡ GROWING',
           style: AppTextStyles.caption.copyWith(
             color: trending ? AppColors.primary : AppColors.muted,
-            fontWeight: FontWeight.w700,
-            fontSize: 10,
           ),
         ),
       ),
@@ -264,7 +263,7 @@ class _FollowButton extends StatelessWidget {
       width: width,
       height: 34,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: busy ? null : onTap,
           borderRadius: BorderRadius.circular(10),
@@ -280,12 +279,13 @@ class _FollowButton extends StatelessWidget {
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(AppColors.white),
                       ),
                     )
                   : Text('Follow',
-                      style:
-                          AppTextStyles.caption.copyWith(color: Colors.white)),
+                      style: AppTextStyles.caption
+                          .copyWith(color: AppColors.white)),
             ),
           ),
         ),
@@ -301,7 +301,7 @@ class _SearchSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
       baseColor: AppColors.surfaceVariant,
-      highlightColor: const Color(0xFF333333),
+      highlightColor: AppColors.backgroundTertiary,
       child: Column(
         children: List.generate(
           6,
@@ -369,7 +369,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
       child: Column(
         children: [
-          const Icon(Icons.search_off_rounded,
+          const Icon(AppIcons.search_off_rounded,
               color: AppColors.muted, size: 64),
           const SizedBox(height: 12),
           Text(

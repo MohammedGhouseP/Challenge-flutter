@@ -8,13 +8,13 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/notification_model.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/notification_tile.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class NotificationScreen extends ConsumerStatefulWidget {
   const NotificationScreen({super.key});
 
   @override
-  ConsumerState<NotificationScreen> createState() =>
-      _NotificationScreenState();
+  ConsumerState<NotificationScreen> createState() => _NotificationScreenState();
 }
 
 class _NotificationScreenState extends ConsumerState<NotificationScreen> {
@@ -39,7 +39,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
+          icon: const Icon(AppIcons.arrow_back_rounded,
               color: AppColors.onBackground),
           onPressed: () => context.pop(),
         ),
@@ -48,8 +48,7 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
           TextButton(
             onPressed: notifs.where((n) => !n.isRead).isEmpty
                 ? null
-                : () =>
-                    ref.read(notificationsProvider.notifier).markAllRead(),
+                : () => ref.read(notificationsProvider.notifier).markAllRead(),
             child: Text(
               'Mark all read',
               style: AppTextStyles.link.copyWith(
@@ -130,7 +129,7 @@ class _EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       children: [
         const SizedBox(height: 48),
-        const Icon(Icons.notifications_none_rounded,
+        const Icon(AppIcons.notifications_none_rounded,
             color: AppColors.muted, size: 72),
         const SizedBox(height: 16),
         Text(
@@ -156,7 +155,7 @@ class _LoadingShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
       baseColor: AppColors.surfaceVariant,
-      highlightColor: const Color(0xFF333333),
+      highlightColor: AppColors.backgroundTertiary,
       child: ListView.builder(
         itemCount: 8,
         itemBuilder: (_, i) => Padding(

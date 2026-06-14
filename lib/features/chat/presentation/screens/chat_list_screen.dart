@@ -8,6 +8,7 @@ import '../../../../shared/models/chat_model.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/chat_list_tile.dart';
 import '../widgets/new_chat_sheet.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ChatListScreen extends ConsumerStatefulWidget {
   const ChatListScreen({super.key});
@@ -52,8 +53,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         actions: [
           IconButton(
             onPressed: () => NewChatSheet.show(context),
-            icon: const Icon(Icons.edit_square,
-                color: AppColors.onBackground),
+            icon:
+                const Icon(AppIcons.edit_square, color: AppColors.onBackground),
           ),
           const SizedBox(width: 4),
         ],
@@ -73,14 +74,14 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 style: AppTextStyles.bodyMedium,
                 decoration: InputDecoration(
                   hintText: 'Search messages',
-                  hintStyle: AppTextStyles.bodyMedium
-                      .copyWith(color: AppColors.muted),
-                  prefixIcon: const Icon(Icons.search_rounded,
+                  hintStyle:
+                      AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
+                  prefixIcon: const Icon(AppIcons.search_rounded,
                       color: AppColors.muted),
                   filled: true,
                   fillColor: AppColors.surfaceVariant,
-                  contentPadding: const EdgeInsets.symmetric(
-                      vertical: 10, horizontal: 14),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -139,8 +140,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       children: [
         const SizedBox(height: 40),
-        const Icon(Icons.forum_outlined,
-            color: AppColors.muted, size: 72),
+        const Icon(AppIcons.forum_outlined, color: AppColors.muted, size: 72),
         const SizedBox(height: 16),
         Text(
           'No messages yet.',
@@ -156,19 +156,20 @@ class _Empty extends StatelessWidget {
         const SizedBox(height: 20),
         Center(
           child: Material(
-            color: Colors.transparent,
+            color: AppColors.transparent,
             child: InkWell(
               onTap: onCompose,
               borderRadius: BorderRadius.circular(14),
               child: Ink(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 24, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 decoration: BoxDecoration(
                   gradient: AppColors.primaryGradient,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text('New message',
-                    style: AppTextStyles.button.copyWith(color: Colors.white)),
+                    style:
+                        AppTextStyles.button.copyWith(color: AppColors.white)),
               ),
             ),
           ),
@@ -185,7 +186,7 @@ class _ChatListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
       baseColor: AppColors.surfaceVariant,
-      highlightColor: const Color(0xFF333333),
+      highlightColor: AppColors.backgroundTertiary,
       child: ListView.builder(
         itemCount: 8,
         itemBuilder: (_, i) => Padding(

@@ -7,6 +7,7 @@ import '../../../../shared/models/post_model.dart';
 import '../../../explore/presentation/screens/post_modal_viewer.dart';
 import '../../../explore/presentation/widgets/post_grid_tile.dart';
 import '../providers/profile_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ProfilePostsTab extends ConsumerWidget {
   final String userId;
@@ -70,8 +71,8 @@ class _Empty extends StatelessWidget {
           children: [
             Icon(
               isChallenge
-                  ? Icons.emoji_events_outlined
-                  : Icons.photo_camera_outlined,
+                  ? AppIcons.emoji_events_outlined
+                  : AppIcons.photo_camera_outlined,
               color: AppColors.muted,
               size: 64,
             ),

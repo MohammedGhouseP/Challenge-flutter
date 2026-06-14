@@ -37,8 +37,8 @@ class ChatModel {
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 
-  static ChatType _typeFromString(String s) =>
-      ChatType.values.firstWhere((e) => e.name == s, orElse: () => ChatType.direct);
+  static ChatType _typeFromString(String s) => ChatType.values
+      .firstWhere((e) => e.name == s, orElse: () => ChatType.direct);
 
   ChatModel copyWith({
     List<UserModel>? members,

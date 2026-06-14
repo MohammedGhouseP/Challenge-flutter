@@ -63,6 +63,5 @@ class SecureLocalStorage extends LocalStorage {
       _store.write(key: _sessionKey, value: persistSessionString);
 
   @override
-  Future<void> removePersistedSession() =>
-      _store.delete(key: _sessionKey);
+  Future<void> removePersistedSession() => _store.delete(key: _sessionKey);
 }

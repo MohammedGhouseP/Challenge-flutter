@@ -4,12 +4,19 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class PostGridTile extends StatefulWidget {
   final PostModel post;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
-  const PostGridTile({super.key, required this.post, required this.onTap});
+  const PostGridTile({
+    super.key,
+    required this.post,
+    required this.onTap,
+    this.onLongPress,
+  });
 
   @override
   State<PostGridTile> createState() => _PostGridTileState();
@@ -44,9 +51,11 @@ class _PostGridTileState extends State<PostGridTile>
         post.mediaTypes.isNotEmpty && post.mediaTypes.first == MediaType.video;
     final isMulti = post.mediaUrls.length > 1;
     final isChallenge = post.type == PostType.challenge;
+    final isPinned = post.isPinned && post.type == PostType.post;
 
     return GestureDetector(
       onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       child: FadeTransition(
         opacity: _fade,
         child: AspectRatio(
@@ -63,7 +72,7 @@ class _PostGridTileState extends State<PostGridTile>
                   ),
                   errorWidget: (_, __, ___) => Container(
                     color: AppColors.surfaceVariant,
-                    child: const Icon(Icons.broken_image_outlined,
+                    child: const Icon(AppIcons.broken_image_outlined,
                         color: AppColors.muted),
                   ),
                 )
@@ -82,20 +91,22 @@ class _PostGridTileState extends State<PostGridTile>
                     style: AppTextStyles.caption,
                   ),
                 ),
-              if (isChallenge)
-                const Positioned(
+              if (isChallenge || isPinned)
+                Positioned(
                   top: 6,
                   left: 6,
                   child: _Badge(
-                    icon: Icons.emoji_events_rounded,
-                    gradient: true,
+                    icon: isPinned
+                        ? AppIcons.push_pin_rounded
+                        : AppIcons.emoji_events_rounded,
+                    gradient: isChallenge,
                   ),
                 ),
               if (isMulti)
                 const Positioned(
                   top: 6,
                   right: 6,
-                  child: _Badge(icon: Icons.collections_outlined),
+                  child: _Badge(icon: AppIcons.collections_outlined),
                 ),
               if (isVideo)
                 Center(
@@ -103,11 +114,11 @@ class _PostGridTileState extends State<PostGridTile>
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.4),
+                      color: AppColors.black.withValues(alpha: 0.4),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.play_arrow_rounded,
-                        color: Colors.white, size: 24),
+                    child: const Icon(AppIcons.play_arrow_rounded,
+                        color: AppColors.white, size: 24),
                   ),
                 ),
             ],
@@ -129,11 +140,11 @@ class _Badge extends StatelessWidget {
       width: 24,
       height: 24,
       decoration: BoxDecoration(
-        color: gradient ? null : Colors.black.withValues(alpha: 0.45),
+        color: gradient ? null : AppColors.black.withValues(alpha: 0.45),
         gradient: gradient ? AppColors.primaryGradient : null,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Icon(icon, color: Colors.white, size: 14),
+      child: Icon(icon, color: AppColors.white, size: 14),
     );
   }
 }

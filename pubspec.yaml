@@ -1,7 +1,7 @@
 name: challenge_app
 description: A social media app for posts, challenges, and chats.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -18,6 +18,10 @@ dependencies:
   # Push notifications
   firebase_core: ^4.10.0
   firebase_messaging: ^16.3.0
+
+  # Crash reporting + analytics
+  sentry_flutter: ^8.0.0
+  posthog_flutter: ^4.0.0
 
   # State management
   flutter_riverpod: ^2.5.1
@@ -40,10 +44,12 @@ dependencies:
   path_provider: ^2.1.4
   path: ^1.9.0
   mime: ^1.0.5
+  crypto: ^3.0.3
 
   # Settings deps
   package_info_plus: ^8.0.0
   url_launcher: ^6.3.0
+  flutter_native_splash: ^2.4.6
 
   # Env loading
   flutter_dotenv: ^5.1.0
@@ -52,15 +58,21 @@ dependencies:
   google_fonts: ^6.2.1
   flutter_svg: ^2.0.10+1
   shimmer: ^3.0.0
+  lucide_icons: ^0.257.0
 
   # Utilities
   timeago: ^3.7.0
   uuid: ^4.4.0
+  google_sign_in: ^6.2.0
+  sign_in_with_apple: ^6.0.0
+  share_plus: ^12.0.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+  mocktail: ^1.0.4
+  flutter_launcher_icons: ^0.14.3
 
 flutter:
   uses-material-design: true
@@ -68,3 +80,25 @@ flutter:
     - .env
     - assets/images/
     - assets/icons/
+
+# Replace assets/icons/app_icon.png with your 1024x1024 branded icon before
+# running flutter pub run flutter_launcher_icons.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/app_icon.png"
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/icons/app_icon_foreground.png"
+
+# Replace assets/icons/splash_logo.png with your branded logo
+# (512x512 recommended) before running flutter pub run flutter_native_splash:create.
+flutter_native_splash:
+  color: "#000000"
+  image: "assets/icons/splash_logo.png"
+  android_12:
+    color: "#000000"
+    image: "assets/icons/splash_logo.png"
+  ios: true
+  web: false

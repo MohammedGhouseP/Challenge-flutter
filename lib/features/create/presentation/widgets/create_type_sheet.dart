@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class CreateTypeSheet extends StatelessWidget {
   const CreateTypeSheet({super.key});
@@ -50,7 +51,8 @@ class CreateTypeSheet extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: AppColors.muted),
+                  icon: const Icon(AppIcons.close_rounded,
+                      color: AppColors.muted),
                 ),
               ],
             ),
@@ -121,7 +123,7 @@ class _OptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isChallenge = variant == _CardVariant.challenge;
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -164,7 +166,7 @@ class _OptionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: Text(icon, style: const TextStyle(fontSize: 28)),
+                child: Text(icon, style: AppTextStyles.displayMedium),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -175,7 +177,6 @@ class _OptionCard extends StatelessWidget {
                     Text(
                       title,
                       style: AppTextStyles.titleLarge.copyWith(
-                        fontSize: 18,
                         color: AppColors.onBackground,
                       ),
                     ),
@@ -183,7 +184,6 @@ class _OptionCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: AppTextStyles.bodySmall.copyWith(
-                        fontSize: 13,
                         color: AppColors.onSurface,
                       ),
                       maxLines: 2,
@@ -192,7 +192,7 @@ class _OptionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
+              const Icon(AppIcons.chevron_right_rounded,
                   color: AppColors.onSurface),
             ],
           ),
@@ -206,10 +206,12 @@ class PostCreationArgs {
   final PostType type;
   final String? prefilledKeyword;
   final List<String>? prefilledMediaUrls;
+  final PostModel? quotedPost;
 
   const PostCreationArgs({
     required this.type,
     this.prefilledKeyword,
     this.prefilledMediaUrls,
+    this.quotedPost,
   });
 }

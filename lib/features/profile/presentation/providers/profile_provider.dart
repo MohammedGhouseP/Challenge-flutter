@@ -13,6 +13,82 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   return ProfileRepository();
 });
 
+final notificationPreferencesProvider =
+    StreamProvider<Map<String, bool>>((ref) {
+  return ref.watch(profileRepositoryProvider).watchNotificationPreferences();
+});
+
+final blockedUsersProvider = FutureProvider<List<UserModel>>((ref) {
+  return ref.watch(profileRepositoryProvider).fetchBlockedUsers();
+});
+
+class SuggestedUsersState {
+  final List<UserModel> users;
+  final bool isLoading;
+  final String? error;
+
+  const SuggestedUsersState({
+    this.users = const [],
+    this.isLoading = false,
+    this.error,
+  });
+
+  SuggestedUsersState copyWith({
+    List<UserModel>? users,
+    bool? isLoading,
+    String? error,
+    bool clearError = false,
+  }) =>
+      SuggestedUsersState(
+        users: users ?? this.users,
+        isLoading: isLoading ?? this.isLoading,
+        error: clearError ? null : (error ?? this.error),
+      );
+}
+
+class SuggestedUsersController extends StateNotifier<SuggestedUsersState> {
+  final ProfileRepository _repo;
+  final Ref _ref;
+
+  SuggestedUsersController(this._repo, this._ref)
+      : super(const SuggestedUsersState(isLoading: true)) {
+    refresh();
+  }
+
+  Future<void> refresh() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final users = await _repo.fetchSuggestedUsers();
+      state = SuggestedUsersState(users: users, isLoading: false);
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  Future<void> follow(UserModel user) async {
+    final previous = state.users;
+    state = state.copyWith(
+      users: previous.where((item) => item.id != user.id).toList(),
+      clearError: true,
+    );
+    try {
+      await _repo.toggleFollow(user.id);
+      _ref.invalidate(myProfileProvider);
+      _ref.invalidate(userProfileProvider(user.id));
+    } catch (e) {
+      state = state.copyWith(users: previous, error: e.toString());
+    }
+  }
+}
+
+final suggestedUsersProvider =
+    StateNotifierProvider<SuggestedUsersController, SuggestedUsersState>((ref) {
+  return SuggestedUsersController(
+    ref.watch(profileRepositoryProvider),
+    ref,
+  );
+});
+
 // --------------------------------------------------------------------
 // PROFILE FETCHERS
 // --------------------------------------------------------------------
@@ -30,8 +106,9 @@ final userProfileProvider =
 // POSTS BY USER + TYPE
 // --------------------------------------------------------------------
 
-final userPostsProvider = FutureProvider.family<List<PostModel>,
-    ({String userId, PostType type})>((ref, args) async {
+final userPostsProvider =
+    FutureProvider.family<List<PostModel>, ({String userId, PostType type})>(
+        (ref, args) async {
   return ref
       .watch(profileRepositoryProvider)
       .fetchUserPosts(args.userId, type: args.type);
@@ -95,6 +172,22 @@ class IsFollowingController extends StateNotifier<IsFollowingState> {
       state = state.copyWith(isFollowing: prev, busy: false);
     }
   }
+
+  Future<bool> unfollow() async {
+    if (state.busy || !state.isFollowing) return false;
+    state = state.copyWith(isFollowing: false, busy: true);
+    try {
+      await _repo.unfollowUser(_userId);
+      state = state.copyWith(isFollowing: false, busy: false);
+      _ref.invalidate(userProfileProvider(_userId));
+      _ref.invalidate(myProfileProvider);
+      _ref.invalidate(followersProvider(_userId));
+      return true;
+    } catch (_) {
+      state = state.copyWith(isFollowing: true, busy: false);
+      return false;
+    }
+  }
 }
 
 final isFollowingProvider = StateNotifierProvider.family<IsFollowingController,
@@ -136,7 +229,8 @@ class NotificationsState {
 }
 
 class NotificationsController extends StateNotifier<NotificationsState> {
-  NotificationsController(this._repo, this._ref) : super(const NotificationsState()) {
+  NotificationsController(this._repo, this._ref)
+      : super(const NotificationsState()) {
     refresh();
     _subscribe();
   }
@@ -149,10 +243,7 @@ class NotificationsController extends StateNotifier<NotificationsState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final list = await _repo.fetchNotifications();
-      final postIds = list
-          .map((n) => n.postId)
-          .whereType<String>()
-          .toSet();
+      final postIds = list.map((n) => n.postId).whereType<String>().toSet();
       final posts = await _repo.fetchPostsByIds(postIds);
       state = NotificationsState(
         notifications: list,
@@ -172,6 +263,8 @@ class NotificationsController extends StateNotifier<NotificationsState> {
               senderId: n.senderId,
               type: n.type,
               postId: n.postId,
+              challengeId: n.challengeId,
+              challengeTitle: n.challengeTitle,
               isRead: true,
               createdAt: n.createdAt,
               sender: n.sender,
@@ -191,6 +284,8 @@ class NotificationsController extends StateNotifier<NotificationsState> {
         senderId: n.senderId,
         type: n.type,
         postId: n.postId,
+        challengeId: n.challengeId,
+        challengeTitle: n.challengeTitle,
         isRead: true,
         createdAt: n.createdAt,
         sender: n.sender,
@@ -204,24 +299,22 @@ class NotificationsController extends StateNotifier<NotificationsState> {
   void _subscribe() {
     final uid = SupabaseService.currentUserId;
     if (uid == null) return;
-    _channel = SupabaseService.client
-        .channel('notifications:$uid')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.insert,
-          schema: 'public',
-          table: 'notifications',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'recipient_id',
-            value: uid,
-          ),
-          callback: (_) {
-            // Cheap: refresh the list and bell badge.
-            refresh();
-            _ref.invalidate(unreadNotificationCountProvider);
-          },
-        )
-      ..subscribe();
+    _channel =
+        SupabaseService.client.channel('notifications:$uid').onPostgresChanges(
+              event: PostgresChangeEvent.insert,
+              schema: 'public',
+              table: 'notifications',
+              filter: PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq,
+                column: 'recipient_id',
+                value: uid,
+              ),
+              callback: (_) {
+                // Cheap: refresh the list and bell badge.
+                refresh();
+                _ref.invalidate(unreadNotificationCountProvider);
+              },
+            )..subscribe();
   }
 
   @override
@@ -232,8 +325,8 @@ class NotificationsController extends StateNotifier<NotificationsState> {
   }
 }
 
-final notificationsProvider = StateNotifierProvider<NotificationsController,
-    NotificationsState>((ref) {
+final notificationsProvider =
+    StateNotifierProvider<NotificationsController, NotificationsState>((ref) {
   return NotificationsController(ref.watch(profileRepositoryProvider), ref);
 });
 
@@ -281,8 +374,7 @@ final notificationBannerStreamProvider =
             if (!controller.isClosed) controller.add(n);
           } catch (_) {}
         },
-      )
-    ..subscribe();
+      )..subscribe();
 
   ref.onDispose(() async {
     await SupabaseService.client.removeChannel(channel);

@@ -10,6 +10,8 @@ interface NotificationRecord {
   sender_id?: string | null;
   type: string;
   post_id?: string | null;
+  challenge_id?: string | null;
+  challenge_title?: string | null;
 }
 
 interface InsertPayload {
@@ -27,10 +29,31 @@ interface ServiceAccount {
   token_uri?: string;
 }
 
+type PreferenceKey =
+  | "push_notifications"
+  | "likes"
+  | "comments"
+  | "follows"
+  | "challenge_calls"
+  | "challenge_updates"
+  | "messages"
+  | "challenge_winner";
+
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET")!;
 const SERVICE_ACCOUNT_JSON = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON")!;
+
+const DEFAULT_NOTIFICATION_PREFERENCES: Record<PreferenceKey, boolean> = {
+  push_notifications: true,
+  likes: true,
+  comments: true,
+  follows: true,
+  challenge_calls: true,
+  challenge_updates: true,
+  messages: true,
+  challenge_winner: true,
+};
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -108,26 +131,95 @@ async function getAccessToken(account: ServiceAccount): Promise<string> {
   return body.access_token;
 }
 
-function messageBody(type: string, username: string): string {
-  switch (type) {
+function messageBody(record: NotificationRecord, username: string): string {
+  const challengeTitle = record.challenge_title ?? "that challenge";
+  switch (record.type) {
     case "like":
       return `@${username} liked your post`;
     case "comment":
       return `@${username} commented on your post`;
+    case "comment_reply":
+      return `@${username} replied to your comment`;
     case "follow":
       return `@${username} started following you`;
     case "challenge":
       return `@${username} joined a challenge`;
     case "share":
       return `@${username} shared your post`;
+    case "post_tag":
+      return `@${username} tagged you in a post`;
+    case "challenge_winner":
+      return `You won ${challengeTitle}!`;
+    case "challenge_voting_started":
+      return `Voting started for ${challengeTitle}`;
+    case "challenge_ending_soon":
+      return `24h left in ${challengeTitle}`;
     default:
       return "You have a new notification";
   }
 }
 
+function preferenceKeyFor(type: string): PreferenceKey | null {
+  switch (type) {
+    case "like":
+    case "share":
+    case "post_tag":
+      return "likes";
+    case "comment":
+    case "comment_reply":
+      return "comments";
+    case "follow":
+      return "follows";
+    case "challenge_call":
+    case "challenge_calls":
+      return "challenge_calls";
+    case "challenge":
+    case "challenge_voting_started":
+    case "challenge_ending_soon":
+      return "challenge_updates";
+    case "challenge_winner":
+      return "challenge_winner";
+    case "message":
+      return "messages";
+    default:
+      return null;
+  }
+}
+
+function notificationEnabled(
+  rawPreferences: unknown,
+  type: string,
+): boolean {
+  const key = preferenceKeyFor(type);
+  if (key == null) return true;
+  const preferences = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+  if (rawPreferences && typeof rawPreferences === "object") {
+    for (const [rawKey, rawValue] of Object.entries(rawPreferences)) {
+      if (rawKey in preferences && typeof rawValue === "boolean") {
+        preferences[rawKey as PreferenceKey] = rawValue;
+      }
+    }
+  }
+  if (preferences.push_notifications === false) return false;
+  return preferences[key] !== false;
+}
+
 function routeFor(record: NotificationRecord): string {
+  if (record.type === "challenge_call") {
+    return "/challenge-calls";
+  }
   if (record.type === "follow" && record.sender_id) {
     return `/profile/${record.sender_id}`;
+  }
+  if (record.type === "challenge_voting_started" && record.challenge_id) {
+    return `/challenges/${record.challenge_id}/vote`;
+  }
+  if (
+    (record.type === "challenge_winner" ||
+      record.type === "challenge_ending_soon") &&
+    record.challenge_id
+  ) {
+    return `/challenges/${record.challenge_id}`;
   }
   return "/notifications";
 }
@@ -146,6 +238,8 @@ async function sendMessage(
   };
   if (record.sender_id) data.sender_id = record.sender_id;
   if (record.post_id) data.post_id = record.post_id;
+  if (record.challenge_id) data.challenge_id = record.challenge_id;
+  if (record.challenge_title) data.challenge_title = record.challenge_title;
 
   const response = await fetch(
     `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
@@ -160,7 +254,7 @@ async function sendMessage(
           token,
           notification: {
             title: "DareDrop",
-            body: messageBody(record.type, username),
+            body: messageBody(record, username),
           },
           data,
         },
@@ -210,8 +304,11 @@ Deno.serve(async (req: Request) => {
   try {
     const record = payload.record;
     const account = JSON.parse(SERVICE_ACCOUNT_JSON) as ServiceAccount;
-    const [{ data: tokens, error: tokenError }, { data: sender }] =
-      await Promise.all([
+    const [
+      { data: tokens, error: tokenError },
+      { data: sender },
+      { data: recipient, error: recipientError },
+    ] = await Promise.all([
         admin
           .from("device_tokens")
           .select("token")
@@ -223,9 +320,18 @@ Deno.serve(async (req: Request) => {
               .eq("id", record.sender_id)
               .maybeSingle()
           : Promise.resolve({ data: null }),
+        admin
+          .from("profiles")
+          .select("notification_preferences")
+          .eq("id", record.recipient_id)
+          .maybeSingle(),
       ]);
 
     if (tokenError) throw tokenError;
+    if (recipientError) throw recipientError;
+    if (!notificationEnabled(recipient?.notification_preferences, record.type)) {
+      return json({ ok: true, sent: 0, skipped: "preference_disabled" });
+    }
     if (!tokens?.length) return json({ ok: true, sent: 0 });
 
     const accessToken = await getAccessToken(account);

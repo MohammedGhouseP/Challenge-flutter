@@ -8,6 +8,7 @@ import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/user_model.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/user_follow_tile.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class FollowersFollowingScreen extends ConsumerWidget {
   final String userId;
@@ -32,13 +33,13 @@ class FollowersFollowingScreen extends ConsumerWidget {
           backgroundColor: AppColors.background,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded,
+            icon: const Icon(AppIcons.arrow_back_rounded,
                 color: AppColors.onBackground),
             onPressed: () => context.pop(),
           ),
           title: profile.maybeWhen(
-            data: (u) => Text('@${u.username}',
-                style: AppTextStyles.headingSmall),
+            data: (u) =>
+                Text('@${u.username}', style: AppTextStyles.headingSmall),
             orElse: () => const SizedBox.shrink(),
           ),
           bottom: PreferredSize(
@@ -51,8 +52,12 @@ class FollowersFollowingScreen extends ConsumerWidget {
                 labelStyle: AppTextStyles.titleMedium,
                 unselectedLabelStyle: AppTextStyles.titleMedium,
                 tabs: [
-                  Tab(text: '${Helpers.formatCount(u.followersCount)} Followers'),
-                  Tab(text: '${Helpers.formatCount(u.followingCount)} Following'),
+                  Tab(
+                      text:
+                          '${Helpers.formatCount(u.followersCount)} Followers'),
+                  Tab(
+                      text:
+                          '${Helpers.formatCount(u.followingCount)} Following'),
                 ],
               ),
               orElse: () => const SizedBox(height: 46),
@@ -104,7 +109,7 @@ class _FollowList extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.people_outline_rounded,
+                  const Icon(AppIcons.people_outline_rounded,
                       color: AppColors.muted, size: 56),
                   const SizedBox(height: 12),
                   Text(emptyText, style: AppTextStyles.bodyMedium),

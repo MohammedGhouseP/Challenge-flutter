@@ -26,13 +26,21 @@ import '../features/create/presentation/screens/post_creation_screen.dart';
 import '../features/create/presentation/widgets/create_type_sheet.dart';
 import '../features/explore/presentation/screens/challenge_detail_screen.dart';
 import '../features/explore/presentation/screens/explore_screen.dart';
+import '../features/home/presentation/screens/edit_post_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../features/profile/presentation/screens/blocked_users_screen.dart';
+import '../features/profile/presentation/screens/email_change_screen.dart';
 import '../features/profile/presentation/screens/followers_screen.dart';
+import '../features/profile/presentation/screens/insights_screen.dart';
 import '../features/profile/presentation/screens/my_profile_screen.dart';
 import '../features/profile/presentation/screens/notification_screen.dart';
+import '../features/profile/presentation/screens/notification_settings_screen.dart';
 import '../features/profile/presentation/screens/settings_screen.dart';
 import '../features/profile/presentation/screens/user_profile_screen.dart';
+import '../features/stories/data/story_models.dart';
+import '../features/stories/screens/create_story_screen.dart';
+import '../features/stories/screens/story_viewer_screen.dart';
 import '../shared/models/chat_model.dart';
 import '../shared/models/post_model.dart';
 import 'main_shell.dart';
@@ -55,7 +63,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         '/',
         '/login',
         '/signup',
-        '/onboarding',
         '/reset-password',
       };
       final isPublic = publicRoutes.contains(loc);
@@ -65,8 +72,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       if (inRecovery && loc != '/reset-password') return '/reset-password';
 
       if (!isAuthed && !isPublic) return '/login';
-      // If user is logged in and lands on login/signup, send them home.
-      if (isAuthed && (loc == '/login' || loc == '/signup')) return '/home';
+      // If user is logged in and lands on login/signup, send them through
+      // splash so the database-backed onboarding/admin landing check runs.
+      if (isAuthed && (loc == '/login' || loc == '/signup')) return '/';
       return null;
     },
     routes: [
@@ -105,6 +113,32 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/posts/:postId/edit',
+        builder: (_, state) {
+          final post = state.extra;
+          if (post is PostModel) return EditPostScreen(post: post);
+          return const Scaffold(
+            body: Center(child: Text('Post not available for editing.')),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/stories',
+        builder: (_, state) {
+          final args = state.extra;
+          if (args is StoryViewerArgs && args.groups.isNotEmpty) {
+            return StoryViewerScreen(args: args);
+          }
+          return const Scaffold(
+            body: Center(child: Text('Stories are not available.')),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/stories/create',
+        builder: (_, __) => const CreateStoryScreen(),
+      ),
+      GoRoute(
         path: '/challenges/create',
         builder: (_, __) => const CreateChallengeScreen(),
       ),
@@ -141,6 +175,22 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile/settings',
         builder: (_, __) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/profile/change-email',
+        builder: (_, __) => const EmailChangeScreen(),
+      ),
+      GoRoute(
+        path: '/profile/notification-settings',
+        builder: (_, __) => const NotificationSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/profile/blocked',
+        builder: (_, __) => const BlockedUsersScreen(),
+      ),
+      GoRoute(
+        path: '/profile/insights',
+        builder: (_, __) => const InsightsScreen(),
       ),
       GoRoute(
         path: '/profile/:userId/followers',

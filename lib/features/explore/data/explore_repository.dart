@@ -13,6 +13,13 @@ class ExploreRepository {
 
   SupabaseClient get _db => SupabaseService.client;
   String? get _uid => SupabaseService.currentUserId;
+  static const _postSelect = '*, profiles:user_id (*), '
+      'post_tags!post_tags_post_id_fkey('
+      'tagged_user:profiles!post_tags_tagged_user_id_fkey(*)'
+      '), '
+      'quoted_post:posts!posts_quoted_post_id_fkey('
+      '*, profiles:user_id (*)'
+      ')';
 
   // ------------------------------------------------------------------
   // POSTS
@@ -42,7 +49,7 @@ class ExploreRepository {
     final safeKeyword = sanitizeSearchQuery(keyword);
     final rows = await _db
         .from('posts')
-        .select('*, profiles:user_id (*)')
+        .select(_postSelect)
         .eq('type', 'challenge')
         .ilike('challenge_keyword', safeKeyword)
         .order('created_at', ascending: false)
@@ -61,7 +68,7 @@ class ExploreRepository {
       final safeKeyword = sanitizeSearchQuery(source.challengeKeyword!);
       final rows = await _db
           .from('posts')
-          .select('*, profiles:user_id (*)')
+          .select(_postSelect)
           .ilike('challenge_keyword', safeKeyword)
           .neq('id', source.id)
           .order('created_at', ascending: false)
@@ -80,7 +87,7 @@ class ExploreRepository {
 
     final builder = _db
         .from('posts')
-        .select('*, profiles:user_id (*)')
+        .select(_postSelect)
         .or(filters.join(','))
         .neq('id', source.id);
 
@@ -217,10 +224,8 @@ class ExploreRepository {
       'following_id': otherUserId,
     });
     try {
-      await _db.from('notifications').insert({
-        'recipient_id': otherUserId,
-        'sender_id': uid,
-        'type': 'follow',
+      await _db.rpc('insert_follow_notification', params: {
+        'p_recipient_id': otherUserId,
       });
     } catch (_) {}
     return true;
@@ -234,6 +239,13 @@ class ExploreRepository {
     final profile = row['profiles'];
     if (profile is List && profile.isNotEmpty) {
       row['profiles'] = profile.first;
+    }
+    final quoted = row['quoted_post'];
+    if (quoted is Map<String, dynamic>) {
+      final quotedProfile = quoted['profiles'];
+      if (quotedProfile is List && quotedProfile.isNotEmpty) {
+        quoted['profiles'] = quotedProfile.first;
+      }
     }
     return row;
   }

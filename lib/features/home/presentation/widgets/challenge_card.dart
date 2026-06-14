@@ -15,17 +15,56 @@ import 'post_caption.dart';
 import 'post_header.dart';
 import 'post_media_view.dart';
 import 'share_bottom_sheet.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
-class ChallengeCard extends ConsumerWidget {
+class ChallengeCard extends ConsumerStatefulWidget {
   final PostModel post;
   const ChallengeCard({super.key, required this.post});
+
+  @override
+  ConsumerState<ChallengeCard> createState() => _ChallengeCardState();
+}
+
+class _ChallengeCardState extends ConsumerState<ChallengeCard> {
+  late PostModel _post;
+  bool _deleted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _post = widget.post;
+  }
+
+  @override
+  void didUpdateWidget(covariant ChallengeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _post = widget.post;
+  }
+
+  void _setCommentCount(int count) {
+    if (!mounted) return;
+    setState(() => _post = _post.copyWith(commentsCount: count));
+  }
+
+  void _replacePost(PostModel post) {
+    if (!mounted) return;
+    setState(() => _post = post);
+  }
+
+  void _markDeleted() {
+    if (!mounted) return;
+    setState(() => _deleted = true);
+  }
 
   void _onComment(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => CommentBottomSheet(post: post),
+      backgroundColor: AppColors.transparent,
+      builder: (_) => CommentBottomSheet(
+        post: _post,
+        onCommentsCountChanged: _setCommentCount,
+      ),
     );
   }
 
@@ -33,13 +72,13 @@ class ChallengeCard extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ShareBottomSheet(post: post),
+      backgroundColor: AppColors.transparent,
+      builder: (_) => ShareBottomSheet(post: _post),
     );
   }
 
   void _onJoin(BuildContext context) {
-    final keyword = post.challengeKeyword;
+    final keyword = _post.challengeKeyword;
     if (keyword == null) return;
     context.push(
       '/post-creation',
@@ -51,7 +90,9 @@ class ChallengeCard extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    if (_deleted) return const SizedBox.shrink();
+    final post = _post;
     final keyword = post.challengeKeyword ?? '';
     final challengeMeta = ref.watch(challengesBarProvider).maybeWhen(
           data: (list) => list.firstWhere(
@@ -73,7 +114,11 @@ class ChallengeCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PostHeader(post: post),
+          PostHeader(
+            post: post,
+            onPostUpdated: _replacePost,
+            onPostDeleted: _markDeleted,
+          ),
           const SizedBox(height: 8),
           Stack(
             children: [
@@ -201,14 +246,13 @@ class _ChallengeBanner extends StatelessWidget {
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
         child: Row(
           children: [
-            const Icon(Icons.emoji_events_rounded,
-                color: Colors.white, size: 18),
+            const Icon(AppIcons.emoji_events_rounded,
+                color: AppColors.white, size: 18),
             const SizedBox(width: 6),
             Text(
               'CHALLENGE',
               style: AppTextStyles.caption.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
+                color: AppColors.white,
                 letterSpacing: 1.2,
               ),
             ),
@@ -216,7 +260,8 @@ class _ChallengeBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 '#$keyword',
-                style: AppTextStyles.titleMedium.copyWith(color: Colors.white),
+                style:
+                    AppTextStyles.titleMedium.copyWith(color: AppColors.white),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -240,15 +285,13 @@ class _StageChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
+        color: AppColors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         trending ? '🔥 TRENDING' : '⚡ GROWING',
         style: AppTextStyles.caption.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          fontSize: 10,
+          color: AppColors.white,
         ),
       ),
     );
@@ -264,20 +307,18 @@ class _CountChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.3),
+        color: AppColors.black.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.emoji_events, color: Colors.white, size: 12),
+          const Icon(AppIcons.emoji_events, color: AppColors.white, size: 12),
           const SizedBox(width: 3),
           Text(
             '${Helpers.formatCount(count)} joined',
             style: AppTextStyles.caption.copyWith(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+              color: AppColors.white,
             ),
           ),
         ],
@@ -295,7 +336,7 @@ class _JoinRow extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onJoin,
           borderRadius: BorderRadius.circular(12),
@@ -309,11 +350,13 @@ class _JoinRow extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.add_rounded, color: Colors.white, size: 18),
+                  const Icon(AppIcons.add_rounded,
+                      color: AppColors.white, size: 18),
                   const SizedBox(width: 6),
                   Text(
                     'Join Challenge',
-                    style: AppTextStyles.button.copyWith(color: Colors.white),
+                    style:
+                        AppTextStyles.button.copyWith(color: AppColors.white),
                   ),
                 ],
               ),

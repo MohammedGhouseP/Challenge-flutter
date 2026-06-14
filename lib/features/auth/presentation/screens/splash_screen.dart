@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -43,20 +42,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     await Future<void>.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
 
-    final prefs = await SharedPreferences.getInstance();
-    final onboardingDone =
-        prefs.getBool(AppConstants.prefOnboardingDone) ?? false;
-
-    if (!mounted) return;
-
     if (SupabaseService.isAuthenticated) {
       await PushNotificationService.registerForCurrentUser();
       final landing =
           await resolveAuthedLanding(ref.read(authRepositoryProvider));
       if (!mounted) return;
       context.go(landing);
-    } else if (!onboardingDone) {
-      context.go('/onboarding');
     } else {
       context.go('/login');
     }

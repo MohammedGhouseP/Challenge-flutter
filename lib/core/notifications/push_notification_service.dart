@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import '../analytics/analytics_service.dart';
 import '../supabase/supabase_client.dart';
+import 'notification_router.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -25,7 +26,8 @@ class PushNotificationService {
 
   static bool get _supportsPush {
     if (kIsWeb) return false;
-    return Platform.isAndroid || Platform.isIOS;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
   }
 
   static Future<void> initialize() async {
@@ -72,6 +74,14 @@ class PushNotificationService {
     if (!_available || messaging == null || uid == null) return;
 
     try {
+      final profile = await SupabaseService.client
+          .from('profiles')
+          .select('notification_preferences')
+          .eq('id', uid)
+          .maybeSingle();
+      final prefs = profile?['notification_preferences'];
+      if (prefs is Map && prefs['push_notifications'] == false) return;
+
       final settings = await messaging.requestPermission(
         alert: true,
         announcement: false,
@@ -132,7 +142,8 @@ class PushNotificationService {
       {
         'user_id': uid,
         'token': token,
-        'platform': Platform.isIOS ? 'ios' : 'android',
+        'platform':
+            defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
       },
       onConflict: 'user_id,token',
     );
@@ -147,27 +158,21 @@ class PushNotificationService {
   }
 
   static void _handleOpenedMessage(RemoteMessage message) {
-    final route = _routeFor(message.data);
+    final type = message.data['type'];
+    if (type is String && type.isNotEmpty) {
+      unawaited(
+        AnalyticsService.capture(
+          'push_notification_opened',
+          properties: {'type': type},
+        ),
+      );
+    }
+    final route = routeForNotificationPayload(message.data);
     final navigate = _navigate;
     if (navigate == null) {
       _pendingRoute = route;
     } else {
       navigate(route);
     }
-  }
-
-  static String _routeFor(Map<String, dynamic> data) {
-    final explicitRoute = data['route'];
-    if (explicitRoute is String && explicitRoute.startsWith('/')) {
-      return explicitRoute;
-    }
-
-    if (data['type'] == 'follow') {
-      final senderId = data['sender_id'];
-      if (senderId is String && senderId.isNotEmpty) {
-        return '/profile/$senderId';
-      }
-    }
-    return '/notifications';
   }
 }

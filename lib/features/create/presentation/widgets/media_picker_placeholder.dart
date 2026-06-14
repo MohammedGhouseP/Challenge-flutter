@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class MediaPickerPlaceholder extends StatelessWidget {
   final PostType type;
@@ -57,13 +58,12 @@ class MediaPickerPlaceholder extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(Icons.add_a_photo_rounded,
-                    color: Colors.white, size: 32),
+                child: const Icon(AppIcons.add_a_photo_rounded,
+                    color: AppColors.white, size: 32),
               ),
               const SizedBox(height: 18),
               Text(title,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.titleLarge),
+                  textAlign: TextAlign.center, style: AppTextStyles.titleLarge),
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),

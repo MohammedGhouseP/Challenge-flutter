@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../home/presentation/widgets/post_video_player.dart';
 import '../data/challenge_models.dart';
 import '../providers/challenges_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class VoteScreen extends ConsumerWidget {
   final String challengeId;
@@ -74,7 +75,8 @@ class VoteScreen extends ConsumerWidget {
       ref.invalidate(challengeSubmissionsProvider(challengeId));
       ref.invalidate(challengeVotesProvider(challengeId));
       if (context.mounted) Helpers.snack(context, 'Vote recorded.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, '$e', isError: true);
     }
   }
@@ -140,7 +142,7 @@ class _SubmissionCard extends StatelessWidget {
           const SizedBox(height: 12),
           AppButton(
             label: voteState.label,
-            icon: Icons.how_to_vote_outlined,
+            icon: AppIcons.how_to_vote_outlined,
             onPressed: onVote,
           ),
         ],

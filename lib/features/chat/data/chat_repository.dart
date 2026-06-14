@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -25,6 +24,7 @@ class ChatRepository {
   ChatRepository();
 
   static const _bucket = AppConstants.bucketChatMedia;
+  static const _avatarBucket = AppConstants.bucketAvatars;
   static const _uuid = Uuid();
 
   SupabaseClient get _db => SupabaseService.client;
@@ -162,7 +162,10 @@ class ChatRepository {
         .select(
           '*, '
           'profiles:sender_id (*), '
-          'shared_post:shared_post_id (*, profiles:user_id (*))',
+          'shared_post:shared_post_id (*, profiles:user_id (*), '
+          'post_tags!post_tags_post_id_fkey('
+          'tagged_user:profiles!post_tags_tagged_user_id_fkey(*)'
+          '))',
         )
         .eq('chat_id', chatId)
         .order('created_at', ascending: false)
@@ -175,7 +178,7 @@ class ChatRepository {
     required String chatId,
     String? content,
     required MessageType type,
-    File? mediaFile,
+    XFile? mediaFile,
     String? sharedPostId,
   }) async {
     final uid = _uid;
@@ -213,7 +216,10 @@ class ChatRepository {
           .select(
             '*, '
             'profiles:sender_id (*), '
-            'shared_post:shared_post_id (*, profiles:user_id (*))',
+            'shared_post:shared_post_id (*, profiles:user_id (*), '
+            'post_tags!post_tags_post_id_fkey('
+            'tagged_user:profiles!post_tags_tagged_user_id_fkey(*)'
+            '))',
           )
           .single();
 
@@ -225,20 +231,24 @@ class ChatRepository {
 
   Future<String> _uploadMedia({
     required String chatId,
-    required File file,
+    required XFile file,
     required MessageType type,
   }) async {
     final uid = _uid!;
-    if (!InputSanitizer.validateFileSize(file, maxMB: 50)) {
+    final length = await file.length();
+    if (!InputSanitizer.validateFileBytes(length, maxMB: 50)) {
       throw ChatException('File is larger than 50MB');
     }
-    final ext = p.extension(file.path).toLowerCase().replaceFirst('.', '');
+    final sourceName = file.name.isNotEmpty ? file.name : file.path;
+    final ext = p.extension(sourceName).toLowerCase().replaceFirst('.', '');
     final safeExt =
         ext.isEmpty ? (type == MessageType.video ? 'mp4' : 'jpg') : ext;
     if (!InputSanitizer.allowedMediaExts.contains(safeExt)) {
       throw ChatException('Unsupported file type: .$safeExt');
     }
-    final sniffed = lookupMimeType(file.path);
+    final bytes = await file.readAsBytes();
+    final header = bytes.length > 16 ? bytes.sublist(0, 16) : bytes;
+    final sniffed = lookupMimeType(sourceName, headerBytes: header);
     if (sniffed != null &&
         !InputSanitizer.allowedMediaMimePrefixes
             .any((p) => sniffed.startsWith(p))) {
@@ -250,9 +260,9 @@ class ChatRepository {
         sniffed ?? (type == MessageType.video ? 'video/mp4' : 'image/jpeg');
 
     try {
-      await _db.storage.from(_bucket).upload(
+      await _db.storage.from(_bucket).uploadBinary(
             path,
-            file,
+            bytes,
             fileOptions: FileOptions(contentType: contentType, upsert: false),
           );
       // Bucket is private — use a signed URL with a long TTL.
@@ -351,6 +361,45 @@ class ChatRepository {
     if (avatarUrl != null) update['avatar_url'] = avatarUrl;
     if (update.isEmpty) return;
     await _db.from('chats').update(update).eq('id', chatId);
+  }
+
+  /// Uploads a group avatar to the public avatars bucket and returns a
+  /// cache-busted public URL. The path is rooted at the uploader's uid so
+  /// the existing avatars-bucket storage RLS (first folder == auth.uid())
+  /// permits it; pair with [updateGroupChat] to persist the URL.
+  Future<String> uploadGroupPhoto(String chatId, XFile file) async {
+    final uid = _uid;
+    if (uid == null) throw ChatException('Not signed in');
+    final length = await file.length();
+    if (!InputSanitizer.validateFileBytes(length, maxMB: 10)) {
+      throw ChatException('Image must be smaller than 10MB');
+    }
+    final sourceName = file.name.isNotEmpty ? file.name : file.path;
+    final ext = p.extension(sourceName).toLowerCase().replaceFirst('.', '');
+    final safeExt = ext.isEmpty ? 'jpg' : ext;
+    const allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'];
+    if (!allowed.contains(safeExt)) {
+      throw ChatException('Group photo must be an image');
+    }
+    final bytes = await file.readAsBytes();
+    final header = bytes.length > 16 ? bytes.sublist(0, 16) : bytes;
+    final sniffed = lookupMimeType(sourceName, headerBytes: header);
+    if (sniffed != null && !sniffed.startsWith('image/')) {
+      throw ChatException('Group photo must be an image');
+    }
+    final path = '$uid/group_$chatId.$safeExt';
+    final contentType = sniffed ?? 'image/jpeg';
+    try {
+      await _db.storage.from(_avatarBucket).uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: contentType, upsert: true),
+          );
+    } on StorageException catch (e) {
+      throw ChatException(e.message);
+    }
+    final base = _db.storage.from(_avatarBucket).getPublicUrl(path);
+    return '$base?v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   Future<void> addMemberToGroup(String chatId, String userId) async {

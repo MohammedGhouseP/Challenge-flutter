@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -11,8 +12,10 @@ import '../../../../shared/models/message_model.dart';
 import '../../../../shared/models/post_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../create/presentation/widgets/create_type_sheet.dart';
 import '../providers/home_provider.dart';
 import 'send_as_challenge_dialog.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ShareBottomSheet extends ConsumerWidget {
   final PostModel post;
@@ -33,8 +36,19 @@ class ShareBottomSheet extends ConsumerWidget {
   }
 
   void _copyLink(BuildContext context) {
-    Clipboard.setData(ClipboardData(text: 'challenge.app/p/${post.id}'));
+    Clipboard.setData(ClipboardData(text: _postLink(post.id)));
     Helpers.snack(context, 'Link copied!');
+  }
+
+  Future<void> _nativeShare(BuildContext context, WidgetRef ref) async {
+    await _share(ref);
+    final username = post.author?.username ?? 'someone';
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Check this out: ${_postLink(post.id)}',
+        subject: '@$username posted on DareDrop',
+      ),
+    );
   }
 
   @override
@@ -74,7 +88,7 @@ class ShareBottomSheet extends ConsumerWidget {
               const SizedBox(height: 8),
               const _SectionLabel('Other options'),
               _OptionTile(
-                icon: Icons.link_rounded,
+                icon: AppIcons.link_rounded,
                 label: 'Copy link',
                 onTap: () {
                   _copyLink(context);
@@ -83,25 +97,37 @@ class ShareBottomSheet extends ConsumerWidget {
                 },
               ),
               _OptionTile(
-                icon: Icons.ios_share_rounded,
+                icon: AppIcons.ios_share_rounded,
                 label: 'Share to...',
-                onTap: () {
-                  _share(ref);
+                onTap: () async {
                   Navigator.pop(context);
-                  Helpers.snack(context, 'Native share coming soon.');
+                  await _nativeShare(context, ref);
+                },
+              ),
+              _OptionTile(
+                icon: AppIcons.format_quote_rounded,
+                label: 'Quote post',
+                onTap: () {
+                  Navigator.pop(context);
+                  context.push(
+                    '/post-creation',
+                    extra: PostCreationArgs(
+                      type: PostType.post,
+                      quotedPost: post,
+                    ),
+                  );
                 },
               ),
               if (post.type == PostType.post)
                 _OptionTile(
-                  icon: Icons.emoji_events_rounded,
+                  icon: AppIcons.emoji_events_rounded,
                   label: 'Send as Challenge',
                   iconColor: AppColors.secondary,
                   onTap: () {
                     Navigator.pop(context);
                     showDialog<void>(
                       context: context,
-                      builder: (_) =>
-                          SendAsChallengeDialog(originalPost: post),
+                      builder: (_) => SendAsChallengeDialog(originalPost: post),
                     );
                   },
                 ),
@@ -113,6 +139,8 @@ class ShareBottomSheet extends ConsumerWidget {
     );
   }
 }
+
+String _postLink(String postId) => 'daredrop://post/$postId';
 
 class _SectionLabel extends StatelessWidget {
   final String text;
@@ -181,7 +209,8 @@ class _ChatRow extends ConsumerWidget {
               : 'chat');
       Helpers.snack(context, 'Sent to $label!');
       ref.read(chatListProvider.notifier).refresh();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) {
         Helpers.snack(context, e.toString(), isError: true);
       }
@@ -212,7 +241,7 @@ class _ChatRow extends ConsumerWidget {
               onTap: () => _sendToChat(context, ref, chat),
             ),
           _ChatChip(
-            icon: Icons.chat_bubble_outline_rounded,
+            icon: AppIcons.chat_bubble_outline_rounded,
             label: recent.isEmpty ? 'Open chats' : 'More',
             onTap: () => _openFullList(context),
           ),
@@ -223,9 +252,7 @@ class _ChatRow extends ConsumerWidget {
 
   String _labelFor(ChatModel c) {
     if (c.type == ChatType.group) return c.name ?? 'group';
-    return c.members.isNotEmpty
-        ? '@${c.members.first.username}'
-        : 'chat';
+    return c.members.isNotEmpty ? '@${c.members.first.username}' : 'chat';
   }
 
   String? _avatarFor(ChatModel c) {
@@ -233,8 +260,6 @@ class _ChatRow extends ConsumerWidget {
     return c.members.isNotEmpty ? c.members.first.avatarUrl : null;
   }
 }
-
-
 
 class _ChatChip extends StatelessWidget {
   final IconData? icon;
@@ -273,7 +298,7 @@ class _ChatChip extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: const Icon(Icons.group_rounded, color: Colors.white),
+        child: const Icon(AppIcons.group_rounded, color: AppColors.white),
       );
     }
     return AvatarWidget(

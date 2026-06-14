@@ -5,6 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
 import 'post_video_player.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 /// Renders a post's media:
 ///  • Single image  → CachedNetworkImage at 1:1
@@ -74,9 +75,8 @@ class _PostMediaViewState extends State<PostMediaView>
     if (urls.isEmpty) return const SizedBox.shrink();
 
     final effectiveUrls = widget.singleMediaOnly ? [urls.first] : urls;
-    final effectiveTypes = widget.singleMediaOnly && types.isNotEmpty
-        ? [types.first]
-        : types;
+    final effectiveTypes =
+        widget.singleMediaOnly && types.isNotEmpty ? [types.first] : types;
 
     final showCarousel = effectiveUrls.length > 1;
 
@@ -88,15 +88,14 @@ class _PostMediaViewState extends State<PostMediaView>
         onPageChanged: (i) => setState(() => _currentPage = i),
         itemBuilder: (_, i) => _MediaItem(
           url: effectiveUrls[i],
-          type: i < effectiveTypes.length
-              ? effectiveTypes[i]
-              : MediaType.image,
+          type: i < effectiveTypes.length ? effectiveTypes[i] : MediaType.image,
         ),
       );
     } else {
       media = _MediaItem(
         url: effectiveUrls.first,
-        type: effectiveTypes.isNotEmpty ? effectiveTypes.first : MediaType.image,
+        type:
+            effectiveTypes.isNotEmpty ? effectiveTypes.first : MediaType.image,
       );
     }
 
@@ -141,8 +140,8 @@ class _PostMediaViewState extends State<PostMediaView>
                       child: Transform.scale(
                         scale: _heartScale.value * 4,
                         child: const Icon(
-                          Icons.favorite_rounded,
-                          color: Colors.white,
+                          AppIcons.favorite_rounded,
+                          color: AppColors.white,
                           size: 36,
                         ),
                       ),
@@ -171,11 +170,10 @@ class _MediaItem extends StatelessWidget {
     return CachedNetworkImage(
       imageUrl: url,
       fit: BoxFit.cover,
-      placeholder: (_, __) =>
-          Container(color: AppColors.surfaceVariant),
+      placeholder: (_, __) => Container(color: AppColors.surfaceVariant),
       errorWidget: (_, __, ___) => Container(
         color: AppColors.surfaceVariant,
-        child: const Icon(Icons.broken_image_outlined,
+        child: const Icon(AppIcons.broken_image_outlined,
             color: AppColors.muted, size: 40),
       ),
     );
@@ -196,7 +194,10 @@ class _BottomGradient extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.bottomCenter,
               end: Alignment.topCenter,
-              colors: [Colors.black.withValues(alpha: 0.45), Colors.transparent],
+              colors: [
+                AppColors.black.withValues(alpha: 0.45),
+                AppColors.transparent
+              ],
             ),
           ),
         ),
@@ -214,14 +215,13 @@ class _CountBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
+        color: AppColors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         text,
         style: AppTextStyles.caption.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
+          color: AppColors.white,
         ),
       ),
     );
@@ -245,7 +245,7 @@ class _PageDots extends StatelessWidget {
           width: active ? 18 : 6,
           height: 6,
           decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.white54,
+            color: active ? AppColors.white : AppColors.white54,
             borderRadius: BorderRadius.circular(3),
           ),
         );

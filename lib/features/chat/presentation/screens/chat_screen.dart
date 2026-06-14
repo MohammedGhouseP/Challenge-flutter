@@ -13,6 +13,7 @@ import '../providers/chat_provider.dart';
 import '../widgets/date_separator.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_input_bar.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -71,7 +72,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       body: Column(
         children: [
-          Expanded(child: _MessagesList(
+          Expanded(
+              child: _MessagesList(
             chatId: widget.chatId,
             state: messages,
             scrollController: _scrollController,
@@ -100,7 +102,7 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
       titleSpacing: 0,
       leadingWidth: 40,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded,
+        icon: const Icon(AppIcons.arrow_back_rounded,
             color: AppColors.onBackground),
         onPressed: () => context.pop(),
       ),
@@ -116,18 +118,18 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
             Text('Loading…', style: AppTextStyles.titleMedium),
           ],
         ),
-        error: (_, __) => Text('Chat',
-            style: AppTextStyles.titleMedium),
+        error: (_, __) => Text('Chat', style: AppTextStyles.titleMedium),
         data: (chat) {
-          if (chat == null) return Text('Chat', style: AppTextStyles.titleMedium);
+          if (chat == null) {
+            return Text('Chat', style: AppTextStyles.titleMedium);
+          }
           final isGroup = chat.type == ChatType.group;
           final other = chat.members.isNotEmpty ? chat.members.first : null;
           final title = isGroup
               ? (chat.name ?? 'Group chat')
               : (other?.displayName ?? other?.username ?? 'Direct message');
-          final subtitle = isGroup
-              ? '${chat.members.length + 1} members'
-              : 'Online';
+          final subtitle =
+              isGroup ? '${chat.members.length + 1} members' : 'Online';
 
           return Row(
             children: [
@@ -140,8 +142,8 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(Icons.group_rounded,
-                      color: Colors.white, size: 18),
+                  child: const Icon(AppIcons.group_rounded,
+                      color: AppColors.white, size: 18),
                 )
               else
                 GestureDetector(
@@ -194,7 +196,7 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
       actions: chatAsync.valueOrNull?.type == ChatType.group
           ? [
               IconButton(
-                icon: const Icon(Icons.info_outline_rounded,
+                icon: const Icon(AppIcons.info_outline_rounded,
                     color: AppColors.onBackground),
                 onPressed: () => context.push(
                   '/chat/$chatId/group-info',
@@ -202,18 +204,7 @@ class _ChatAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 ),
               ),
             ]
-          : [
-              IconButton(
-                icon: const Icon(Icons.videocam_outlined,
-                    color: AppColors.onBackground),
-                onPressed: () => Helpers.snack(context, 'Video call coming soon.'),
-              ),
-              IconButton(
-                icon: const Icon(Icons.info_outline_rounded,
-                    color: AppColors.onBackground),
-                onPressed: () => Helpers.snack(context, 'Chat info coming soon.'),
-              ),
-            ],
+          : const <Widget>[],
     );
   }
 }
@@ -241,7 +232,7 @@ class _MessagesList extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.forum_outlined,
+            const Icon(AppIcons.forum_outlined,
                 color: AppColors.muted, size: 56),
             const SizedBox(height: 10),
             Text('Say something to start the conversation.',
@@ -277,11 +268,11 @@ class _MessagesList extends StatelessWidget {
 
         final msg = state.messages[i];
         // i+1 is the message ABOVE this one in the on-screen order (older).
-        final older = i + 1 < state.messages.length ? state.messages[i + 1] : null;
-        final dayChanged = older == null ||
-            !_sameDay(older.createdAt, msg.createdAt);
-        final senderChanged =
-            older == null || older.senderId != msg.senderId;
+        final older =
+            i + 1 < state.messages.length ? state.messages[i + 1] : null;
+        final dayChanged =
+            older == null || !_sameDay(older.createdAt, msg.createdAt);
+        final senderChanged = older == null || older.senderId != msg.senderId;
 
         return Column(
           children: [
@@ -317,7 +308,7 @@ class _MessagesSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
       baseColor: AppColors.surfaceVariant,
-      highlightColor: const Color(0xFF333333),
+      highlightColor: AppColors.backgroundTertiary,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: List.generate(8, (i) {

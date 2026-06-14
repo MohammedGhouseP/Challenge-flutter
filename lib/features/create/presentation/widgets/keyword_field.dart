@@ -39,14 +39,12 @@ class KeywordField extends StatelessWidget {
           style: AppTextStyles.bodyLarge,
           decoration: InputDecoration(
             counterText: '',
-            prefixIcon: const Padding(
-              padding: EdgeInsets.fromLTRB(14, 0, 4, 0),
+            prefixIcon: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 4, 0),
               child: Text(
                 '#',
-                style: TextStyle(
+                style: AppTextStyles.headingSmall.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
                 ),
               ),
             ),

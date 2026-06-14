@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:path/path.dart' as p;
 
 /// Defensive input sanitization. Every repository method that writes
@@ -13,17 +11,17 @@ class InputSanitizer {
   // Regexes
   // ------------------------------------------------------------------
 
-  static final RegExp _htmlTag    = RegExp(r'<[^>]*>');
-  static final RegExp _nullByte   = RegExp(r'\x00');
-  static final RegExp _scriptUrl  = RegExp(
+  static final RegExp _htmlTag = RegExp(r'<[^>]*>');
+  static final RegExp _nullByte = RegExp(r'\x00');
+  static final RegExp _scriptUrl = RegExp(
     r'javascript:|data:text/html|vbscript:',
     caseSensitive: false,
   );
-  static final RegExp _onHandler  = RegExp(
+  static final RegExp _onHandler = RegExp(
     r'on\w+\s*=',
     caseSensitive: false,
   );
-  static final RegExp _email      = RegExp(
+  static final RegExp _email = RegExp(
     // Pragmatic RFC-5322-ish — same shape as common backend regexes.
     r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+"
     r'@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
@@ -118,13 +116,8 @@ class InputSanitizer {
   // Files
   // ------------------------------------------------------------------
 
-  static bool validateFileSize(File file, {int maxMB = 50}) {
-    try {
-      return file.lengthSync() <= maxMB * 1024 * 1024;
-    } on FileSystemException {
-      return false;
-    }
-  }
+  static bool validateFileBytes(int bytes, {int maxMB = 50}) =>
+      bytes > 0 && bytes <= maxMB * 1024 * 1024;
 
   /// Returns true when [path]'s extension (case-insensitive, leading
   /// dot stripped) is in [allowed]. Always returns false for an empty
@@ -137,8 +130,18 @@ class InputSanitizer {
 
   /// Allowed media extensions for image + short-form video uploads.
   static const List<String> allowedMediaExts = [
-    'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'bmp',
-    'mp4', 'mov', 'm4v', 'webm',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'heic',
+    'heif',
+    'bmp',
+    'mp4',
+    'mov',
+    'm4v',
+    'webm',
   ];
 
   /// Allowed MIME prefixes for media uploads (used in tandem with

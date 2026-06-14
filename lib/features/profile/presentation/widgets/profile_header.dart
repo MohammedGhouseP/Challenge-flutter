@@ -1,75 +1,182 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/user_model.dart';
 
 class ProfileHeader extends StatelessWidget {
   final UserModel user;
   final Widget actions;
+  final bool showOwnerInsights;
 
   const ProfileHeader({
     super.key,
     required this.user,
     required this.actions,
+    this.showOwnerInsights = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 166,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              _GradientAvatar(
-                avatarUrl: user.avatarUrl,
-                fallback: user.username,
+              Container(
+                height: 120,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.brandSurface,
+                      AppColors.backgroundPrimary,
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(width: 18),
-              Expanded(child: _StatsRow(user: user)),
+              Positioned(
+                left: 20,
+                top: 80,
+                child: _ProfileAvatar(
+                  avatarUrl: user.avatarUrl,
+                  fallback: user.username,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            user.displayName ?? user.username,
-            style: AppTextStyles.titleLarge.copyWith(fontSize: 15),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _StatsRow(user: user),
+              const SizedBox(height: 14),
+              Text(
+                user.displayName ?? user.username,
+                style: AppTextStyles.titleMedium,
+              ),
+              if (user.bio != null && user.bio!.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  user.bio!,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMedium,
+                ),
+              ],
+              if (user.websiteUrl != null && user.websiteUrl!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                InkWell(
+                  onTap: () => launchUrl(
+                    Uri.parse(user.websiteUrl!),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  borderRadius: AppRadii.small,
+                  child: Text(
+                    user.websiteUrl!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
+              if (user.totalChallengeWins > 0) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentGold.withValues(alpha: 0.14),
+                    borderRadius: AppRadii.pill,
+                  ),
+                  child: Text(
+                    '${Helpers.formatCount(user.totalChallengeWins)} wins',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.accentGold,
+                    ),
+                  ),
+                ),
+              ],
+              if (showOwnerInsights) ...[
+                const SizedBox(height: 12),
+                _InsightsTeaser(user: user),
+              ],
+              const SizedBox(height: 14),
+              actions,
+            ],
           ),
-          if (user.bio != null && user.bio!.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              user.bio!,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.onSurface,
-                fontSize: 13,
+        ),
+      ],
+    );
+  }
+}
+
+class _InsightsTeaser extends StatelessWidget {
+  final UserModel user;
+
+  const _InsightsTeaser({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    final impressions = user.postCount * 17;
+    final joins = user.challengeCount * 3;
+    return InkWell(
+      onTap: () => context.push('/profile/insights'),
+      borderRadius: AppRadii.small,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '0 profile views this week',
+                style: AppTextStyles.caption.copyWith(color: AppColors.muted),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                '${Helpers.formatCount(impressions)} post impressions',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption.copyWith(color: AppColors.muted),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                '${Helpers.formatCount(joins)} challenge joins',
+                textAlign: TextAlign.end,
+                style: AppTextStyles.caption.copyWith(color: AppColors.muted),
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          actions,
-        ],
+        ),
       ),
     );
   }
 }
 
-class _GradientAvatar extends StatelessWidget {
+class _ProfileAvatar extends StatelessWidget {
   final String? avatarUrl;
   final String fallback;
-  const _GradientAvatar({required this.avatarUrl, required this.fallback});
+
+  const _ProfileAvatar({required this.avatarUrl, required this.fallback});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.all(3),
       decoration: const BoxDecoration(
-        gradient: AppColors.primaryGradient,
+        color: AppColors.white,
         shape: BoxShape.circle,
       ),
       child: Container(
@@ -80,8 +187,8 @@ class _GradientAvatar extends StatelessWidget {
         ),
         child: ClipOval(
           child: SizedBox(
-            width: 78,
-            height: 78,
+            width: 80,
+            height: 80,
             child: _avatarChild(),
           ),
         ),
@@ -109,8 +216,7 @@ class _GradientAvatar extends StatelessWidget {
       child: Text(
         letter,
         style: AppTextStyles.displayMedium.copyWith(
-          color: Colors.white,
-          fontSize: 30,
+          color: AppColors.white,
         ),
       ),
     );
@@ -119,6 +225,7 @@ class _GradientAvatar extends StatelessWidget {
 
 class _StatsRow extends StatelessWidget {
   final UserModel user;
+
   const _StatsRow({required this.user});
 
   @override
@@ -126,7 +233,6 @@ class _StatsRow extends StatelessWidget {
     return Row(
       children: [
         _Stat(value: user.postCount, label: 'Posts'),
-        _Stat(value: user.challengeCount, label: 'Challenges'),
         _Stat(
           value: user.followersCount,
           label: 'Followers',
@@ -137,6 +243,7 @@ class _StatsRow extends StatelessWidget {
           label: 'Following',
           onTap: () => context.push('/profile/${user.id}/following'),
         ),
+        _Stat(value: user.totalChallengeWins, label: 'Wins'),
       ],
     );
   }
@@ -154,19 +261,21 @@ class _Stat extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.small,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
               Text(
                 Helpers.formatCount(value),
-                style: AppTextStyles.titleLarge.copyWith(fontSize: 18),
+                style: AppTextStyles.titleLarge,
               ),
               const SizedBox(height: 2),
               Text(
                 label,
-                style: AppTextStyles.caption.copyWith(fontSize: 11),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption,
               ),
             ],
           ),

@@ -8,6 +8,7 @@ import '../../../core/supabase/supabase_client.dart';
 import '../../../core/utils/helpers.dart';
 import '../data/challenge_models.dart';
 import '../providers/challenges_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 const double kTrendingDiscoveryScoreThreshold = 5;
 
@@ -95,7 +96,7 @@ class _ChallengeBarPill extends StatelessWidget {
         challenge.discoveryScore > kTrendingDiscoveryScoreThreshold;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
@@ -137,7 +138,7 @@ class _ChallengeBarPill extends StatelessWidget {
               Row(
                 children: [
                   const Icon(
-                    Icons.group_outlined,
+                    AppIcons.group_outlined,
                     size: 14,
                     color: AppColors.muted,
                   ),
@@ -148,7 +149,7 @@ class _ChallengeBarPill extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   const Icon(
-                    Icons.schedule_rounded,
+                    AppIcons.schedule_rounded,
                     size: 14,
                     color: AppColors.muted,
                   ),
@@ -189,7 +190,7 @@ class ChallengeDiscoveryCard extends ConsumerWidget {
     final cover = challenge.coverUrl;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: () => context.push('/challenges/${challenge.id}'),
         borderRadius: BorderRadius.circular(14),
@@ -216,9 +217,9 @@ class ChallengeDiscoveryCard extends ConsumerWidget {
                           ),
                           alignment: Alignment.center,
                           child: const Icon(
-                            Icons.emoji_events_outlined,
+                            AppIcons.emoji_events_outlined,
                             size: 42,
-                            color: Colors.white,
+                            color: AppColors.white,
                           ),
                         )
                       else
@@ -229,7 +230,7 @@ class ChallengeDiscoveryCard extends ConsumerWidget {
                             color: AppColors.surfaceVariant,
                             alignment: Alignment.center,
                             child: const Icon(
-                              Icons.broken_image_outlined,
+                              AppIcons.broken_image_outlined,
                               color: AppColors.muted,
                             ),
                           ),
@@ -277,7 +278,7 @@ class ChallengeDiscoveryCard extends ConsumerWidget {
                       Row(
                         children: [
                           const Icon(
-                            Icons.group_outlined,
+                            AppIcons.group_outlined,
                             size: 15,
                             color: AppColors.muted,
                           ),
@@ -292,7 +293,7 @@ class ChallengeDiscoveryCard extends ConsumerWidget {
                       Row(
                         children: [
                           const Icon(
-                            Icons.schedule_rounded,
+                            AppIcons.schedule_rounded,
                             size: 15,
                             color: AppColors.muted,
                           ),
@@ -380,7 +381,7 @@ class _InlineJoinButton extends StatelessWidget {
       width: double.infinity,
       height: 36,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: enabled && !loading ? onTap : null,
           borderRadius: BorderRadius.circular(10),
@@ -398,14 +399,14 @@ class _InlineJoinButton extends StatelessWidget {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(AppColors.white),
                       ),
                     )
                   : Text(
                       label,
                       style: AppTextStyles.caption.copyWith(
-                        color: enabled ? Colors.white : AppColors.muted,
-                        fontWeight: FontWeight.w700,
+                        color: enabled ? AppColors.white : AppColors.muted,
                       ),
                     ),
             ),
@@ -437,7 +438,7 @@ class _TrendingBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(
-            Icons.local_fire_department_rounded,
+            AppIcons.local_fire_department_rounded,
             size: 12,
             color: AppColors.primary,
           ),
@@ -447,8 +448,6 @@ class _TrendingBadge extends StatelessWidget {
               'Trending',
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.primary,
-                fontWeight: FontWeight.w800,
-                fontSize: 10,
               ),
             ),
           ],
@@ -468,7 +467,7 @@ class _CategoryBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.48),
+        color: AppColors.black.withValues(alpha: 0.48),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -476,9 +475,7 @@ class _CategoryBadge extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.caption.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          fontSize: 10,
+          color: AppColors.white,
         ),
       ),
     );

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/message_model.dart';
 import '../providers/chat_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class MessageInputBar extends ConsumerStatefulWidget {
   final String chatId;
@@ -46,9 +45,7 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
     if (text.trim().isEmpty) return;
     _controller.clear();
     setState(() => _hasText = false);
-    await ref
-        .read(messagesProvider(widget.chatId).notifier)
-        .sendText(text);
+    await ref.read(messagesProvider(widget.chatId).notifier).sendText(text);
   }
 
   Future<void> _showAttachmentSheet() async {
@@ -73,19 +70,19 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined,
+              leading: const Icon(AppIcons.photo_camera_outlined,
                   color: AppColors.onSurface),
               title: Text('Camera', style: AppTextStyles.bodyLarge),
               onTap: () => Navigator.pop(context, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined,
+              leading: const Icon(AppIcons.photo_library_outlined,
                   color: AppColors.onSurface),
               title: Text('Gallery', style: AppTextStyles.bodyLarge),
               onTap: () => Navigator.pop(context, 'gallery'),
             ),
             ListTile(
-              leading: const Icon(Icons.videocam_outlined,
+              leading: const Icon(AppIcons.videocam_outlined,
                   color: AppColors.onSurface),
               title: Text('Video', style: AppTextStyles.bodyLarge),
               onTap: () => Navigator.pop(context, 'video'),
@@ -99,23 +96,24 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
       switch (action) {
         case 'camera':
           final f = await _picker.pickImage(source: ImageSource.camera);
-          if (f != null) await _sendMedia(File(f.path), MessageType.image);
+          if (f != null) await _sendMedia(f, MessageType.image);
           break;
         case 'gallery':
           final f = await _picker.pickImage(source: ImageSource.gallery);
-          if (f != null) await _sendMedia(File(f.path), MessageType.image);
+          if (f != null) await _sendMedia(f, MessageType.image);
           break;
         case 'video':
           final f = await _picker.pickVideo(source: ImageSource.gallery);
-          if (f != null) await _sendMedia(File(f.path), MessageType.video);
+          if (f != null) await _sendMedia(f, MessageType.video);
           break;
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
 
-  Future<void> _sendMedia(File file, MessageType type) async {
+  Future<void> _sendMedia(XFile file, MessageType type) async {
     await ref
         .read(messagesProvider(widget.chatId).notifier)
         .sendMedia(file, type);
@@ -142,8 +140,8 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
                 value: state.uploadProgress,
                 minHeight: 2,
                 backgroundColor: AppColors.surfaceVariant,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.primary),
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
@@ -152,7 +150,7 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
                 children: [
                   IconButton(
                     onPressed: uploading ? null : _showAttachmentSheet,
-                    icon: const Icon(Icons.attach_file_rounded,
+                    icon: const Icon(AppIcons.attach_file_rounded,
                         color: AppColors.muted),
                   ),
                   Expanded(
@@ -165,8 +163,8 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
                         color: AppColors.surfaceVariant,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 2),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -183,8 +181,8 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
                                     .copyWith(color: AppColors.muted),
                                 border: InputBorder.none,
                                 isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 10),
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 10),
                               ),
                               onSubmitted: (_) => _send(),
                             ),
@@ -194,9 +192,9 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
                                 context, 'Open keyboard emojis 🙂'),
                             visualDensity: VisualDensity.compact,
                             padding: EdgeInsets.zero,
-                            constraints:
-                                const BoxConstraints(minWidth: 32, minHeight: 32),
-                            icon: const Icon(Icons.emoji_emotions_outlined,
+                            constraints: const BoxConstraints(
+                                minWidth: 32, minHeight: 32),
+                            icon: const Icon(AppIcons.emoji_emotions_outlined,
                                 color: AppColors.muted, size: 20),
                           ),
                         ],
@@ -231,14 +229,15 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
 class _SendButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback onPressed;
-  const _SendButton({super.key, required this.enabled, required this.onPressed});
+  const _SendButton(
+      {super.key, required this.enabled, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return Opacity(
       opacity: enabled ? 1 : 0.6,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: enabled ? onPressed : null,
           customBorder: const CircleBorder(),
@@ -249,8 +248,8 @@ class _SendButton extends StatelessWidget {
               gradient: AppColors.primaryGradient,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.send_rounded,
-                color: Colors.white, size: 20),
+            child: const Icon(AppIcons.send_rounded,
+                color: AppColors.white, size: 20),
           ),
         ),
       ),
@@ -271,7 +270,7 @@ class _MicButton extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.border, width: 1),
       ),
-      child: const Icon(Icons.mic_none_rounded,
+      child: const Icon(AppIcons.mic_none_rounded,
           color: AppColors.muted, size: 22),
     );
   }

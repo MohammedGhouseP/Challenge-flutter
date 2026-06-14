@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/notification_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 /// Pushes a top-of-screen banner using OverlayEntry, slides it in, then
 /// auto-dismisses after 3 seconds (or earlier if tapped/closed).
@@ -69,8 +70,7 @@ class _Banner extends StatefulWidget {
   State<_Banner> createState() => _BannerState();
 }
 
-class _BannerState extends State<_Banner>
-    with SingleTickerProviderStateMixin {
+class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<Offset> _slide;
 
@@ -106,12 +106,30 @@ class _BannerState extends State<_Banner>
   String _label() {
     final n = widget.notification;
     final user = n.sender?.username ?? 'someone';
+    final challengeTitle = n.challengeTitle ?? 'the challenge';
     switch (n.type) {
-      case NotificationType.like:      return '@$user liked your post';
-      case NotificationType.comment:   return '@$user commented on your post';
-      case NotificationType.follow:    return '@$user started following you';
-      case NotificationType.challenge: return '@$user joined a challenge';
-      case NotificationType.share:     return '@$user shared your post';
+      case NotificationType.like:
+        return '@$user liked your post';
+      case NotificationType.comment:
+        return '@$user commented on your post';
+      case NotificationType.commentReply:
+        return '@$user replied to your comment';
+      case NotificationType.follow:
+        return '@$user started following you';
+      case NotificationType.challenge:
+        return '@$user joined a challenge';
+      case NotificationType.challengeCall:
+        return '@$user challenged you to a 1v1';
+      case NotificationType.share:
+        return '@$user shared your post';
+      case NotificationType.postTag:
+        return '@$user tagged you in a post';
+      case NotificationType.challengeWinner:
+        return 'You won $challengeTitle!';
+      case NotificationType.challengeVotingStarted:
+        return 'Voting started for $challengeTitle';
+      case NotificationType.challengeEndingSoon:
+        return '24h left in $challengeTitle';
     }
   }
 
@@ -124,7 +142,7 @@ class _BannerState extends State<_Banner>
       child: SlideTransition(
         position: _slide,
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: widget.onTap,
@@ -138,7 +156,7 @@ class _BannerState extends State<_Banner>
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.4),
+                    color: AppColors.black.withValues(alpha: 0.4),
                     blurRadius: 16,
                     offset: const Offset(0, 8),
                   ),
@@ -146,9 +164,9 @@ class _BannerState extends State<_Banner>
               ),
               child: Row(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(right: 8),
-                    child: Text('🔔', style: TextStyle(fontSize: 18)),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text('🔔', style: AppTextStyles.headingSmall),
                   ),
                   AvatarWidget(
                     avatarUrl: widget.notification.sender?.avatarUrl,
@@ -174,7 +192,7 @@ class _BannerState extends State<_Banner>
                   ),
                   IconButton(
                     onPressed: widget.controller.dismiss,
-                    icon: const Icon(Icons.close_rounded,
+                    icon: const Icon(AppIcons.close_rounded,
                         color: AppColors.muted, size: 18),
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,

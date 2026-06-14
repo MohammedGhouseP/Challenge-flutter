@@ -7,6 +7,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../data/admin_report_model.dart';
 import '../providers/reports_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ReportsListScreen extends ConsumerStatefulWidget {
   const ReportsListScreen({super.key});
@@ -125,20 +126,20 @@ class _ReportTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.caption,
       ),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: const Icon(AppIcons.chevron_right_rounded),
     );
   }
 
   IconData _iconFor(AdminReportTargetType type) {
     switch (type) {
       case AdminReportTargetType.post:
-        return Icons.photo_outlined;
+        return AppIcons.photo_outlined;
       case AdminReportTargetType.comment:
-        return Icons.comment_outlined;
+        return AppIcons.comment_outlined;
       case AdminReportTargetType.user:
-        return Icons.person_outline_rounded;
+        return AppIcons.person_outline_rounded;
       case AdminReportTargetType.message:
-        return Icons.chat_bubble_outline_rounded;
+        return AppIcons.chat_bubble_outline_rounded;
     }
   }
 }

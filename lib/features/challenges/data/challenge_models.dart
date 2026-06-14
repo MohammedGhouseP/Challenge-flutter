@@ -26,6 +26,9 @@ class ChallengeDefinitionModel {
   final ChallengeDefinitionStatus status;
   final int? maxParticipants;
   final String? prizeDescription;
+  final String? winnerSubmissionId;
+  final DateTime? completedAt;
+  final ChallengeSubmissionModel? winnerSubmission;
   final double discoveryScore;
   final int participantCount;
   final int submissionCount;
@@ -48,6 +51,9 @@ class ChallengeDefinitionModel {
     required this.status,
     this.maxParticipants,
     this.prizeDescription,
+    this.winnerSubmissionId,
+    this.completedAt,
+    this.winnerSubmission,
     this.discoveryScore = 0,
     this.participantCount = 0,
     this.submissionCount = 0,
@@ -85,6 +91,15 @@ class ChallengeDefinitionModel {
       ),
       maxParticipants: json['max_participants'] as int?,
       prizeDescription: json['prize_description'] as String?,
+      winnerSubmissionId: json['winner_submission_id'] as String?,
+      completedAt: json['completed_at'] == null
+          ? null
+          : DateTime.parse(json['completed_at'] as String),
+      winnerSubmission: json['winner_submission'] is Map
+          ? ChallengeSubmissionModel.fromJson(
+              Map<String, dynamic>.from(json['winner_submission'] as Map),
+            )
+          : null,
       discoveryScore: (json['discovery_score'] as num?)?.toDouble() ?? 0.0,
       participantCount: _count(json['participant_count']),
       submissionCount: _count(json['submission_count']),
@@ -136,6 +151,7 @@ class ChallengeSubmissionModel {
   final String? caption;
   final DateTime submittedAt;
   final int voteCount;
+  final int? finalRank;
   final ChallengeSubmissionStatus status;
   final UserModel? user;
 
@@ -148,6 +164,7 @@ class ChallengeSubmissionModel {
     this.caption,
     required this.submittedAt,
     this.voteCount = 0,
+    this.finalRank,
     required this.status,
     this.user,
   });
@@ -163,6 +180,7 @@ class ChallengeSubmissionModel {
       caption: json['caption'] as String?,
       submittedAt: DateTime.parse(json['submitted_at'] as String),
       voteCount: (json['vote_count'] as num?)?.toInt() ?? 0,
+      finalRank: (json['final_rank'] as num?)?.toInt(),
       status: _enumValue(
         ChallengeSubmissionStatus.values,
         json['status'] as String? ?? 'pending',

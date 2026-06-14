@@ -29,7 +29,7 @@ class TrendingChallengeChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
+            color: AppColors.black.withValues(alpha: 0.25),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -43,7 +43,7 @@ class TrendingChallengeChip extends StatelessWidget {
             children: [
               Text(
                 trending ? '🔥' : '⚡',
-                style: const TextStyle(fontSize: 14),
+                style: AppTextStyles.bodyMedium,
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -52,9 +52,7 @@ class TrendingChallengeChip extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: trending ? Colors.white : AppColors.onBackground,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    color: trending ? AppColors.white : AppColors.onBackground,
                   ),
                 ),
               ),
@@ -65,9 +63,8 @@ class TrendingChallengeChip extends StatelessWidget {
             '${Helpers.formatCount(challenge.participantCount)} joined',
             style: AppTextStyles.caption.copyWith(
               color: trending
-                  ? Colors.white.withValues(alpha: 0.85)
+                  ? AppColors.white.withValues(alpha: 0.85)
                   : AppColors.muted,
-              fontSize: 11,
             ),
           ),
         ],
@@ -75,7 +72,7 @@ class TrendingChallengeChip extends StatelessWidget {
     );
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),

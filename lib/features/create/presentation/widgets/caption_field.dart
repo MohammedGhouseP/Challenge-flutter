@@ -30,7 +30,6 @@ class HashtagTextEditingController extends TextEditingController {
         text: text.substring(match.start, match.end),
         style: const TextStyle(
           color: AppColors.primary,
-          fontWeight: FontWeight.w600,
         ),
       ));
       last = match.end;
@@ -104,8 +103,8 @@ class _CaptionFieldState extends State<CaptionField> {
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14, vertical: 12),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             counterText: '',
           ),
         ),

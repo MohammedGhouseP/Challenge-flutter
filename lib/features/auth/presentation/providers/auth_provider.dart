@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
+import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/utils/secure_storage_service.dart';
 import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../shared/models/user_model.dart';
@@ -61,8 +62,11 @@ class AuthController extends StateNotifier<AuthControllerState> {
   Future<bool> signIn({required String email, required String password}) async {
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await _repo.signIn(email: email.trim(), password: password);
+      final response =
+          await _repo.signIn(email: email.trim(), password: password);
       await PushNotificationService.registerForCurrentUser();
+      await _identifyAuthedUser(response.user);
+      await AnalyticsService.capture('login_completed');
       state = const AuthControllerState();
       return true;
     } on AuthException catch (e) {
@@ -85,13 +89,15 @@ class AuthController extends StateNotifier<AuthControllerState> {
         state = const AuthControllerState(error: 'That username is taken.');
         return false;
       }
-      await _repo.signUp(
+      final response = await _repo.signUp(
         email: email.trim(),
         password: password,
         username: username.trim(),
         displayName: username.trim(),
       );
       await PushNotificationService.registerForCurrentUser();
+      await _identifyAuthedUser(response.user);
+      await AnalyticsService.capture('signup_completed');
       state = const AuthControllerState();
       return true;
     } on AuthException catch (e) {
@@ -132,6 +138,38 @@ class AuthController extends StateNotifier<AuthControllerState> {
     }
   }
 
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final response = await _repo.signInWithGoogle();
+      await _identifyAuthedUser(response.user);
+      await AnalyticsService.capture('login_completed');
+      state = const AuthControllerState();
+      return true;
+    } on AuthException catch (e) {
+      state = AuthControllerState(error: e.message);
+      return false;
+    } finally {
+      if (state.loading) state = state.copyWith(loading: false);
+    }
+  }
+
+  Future<bool> signInWithApple() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final response = await _repo.signInWithApple();
+      await _identifyAuthedUser(response.user);
+      await AnalyticsService.capture('login_completed');
+      state = const AuthControllerState();
+      return true;
+    } on AuthException catch (e) {
+      state = AuthControllerState(error: e.message);
+      return false;
+    } finally {
+      if (state.loading) state = state.copyWith(loading: false);
+    }
+  }
+
   /// Full-power logout. Sign out of Supabase, wipe secure storage,
   /// drop sensitive SharedPreferences keys, and let the caller
   /// invalidate Riverpod providers + reset navigation.
@@ -157,9 +195,24 @@ class AuthController extends StateNotifier<AuthControllerState> {
         await prefs.remove(k);
       }
     } catch (_) {}
+    await AnalyticsService.capture('logout');
+    await AnalyticsService.reset();
   }
 
   void clearError() => state = state.copyWith(clearError: true);
+
+  Future<void> _identifyAuthedUser(User? user) async {
+    final authedUser = user ?? _repo.currentUser;
+    if (authedUser == null) return;
+    UserModel? profile;
+    try {
+      profile = await _repo.fetchProfile(authedUser.id);
+    } catch (_) {}
+    await AnalyticsService.identify(
+      userId: authedUser.id,
+      username: profile?.username,
+    );
+  }
 }
 
 final authControllerProvider =
@@ -173,6 +226,9 @@ final authControllerProvider =
 void clearUserScopedCaches(WidgetRef ref) {
   // Profile
   ref.invalidate(myProfileProvider);
+  ref.invalidate(notificationPreferencesProvider);
+  ref.invalidate(blockedUsersProvider);
+  ref.invalidate(suggestedUsersProvider);
   ref.invalidate(notificationsProvider);
   ref.invalidate(unreadNotificationCountProvider);
   // Home feed
@@ -217,7 +273,12 @@ void clearUserScopedCaches(WidgetRef ref) {
 Future<String> resolveAuthedLanding(AuthRepository repo) async {
   try {
     final profile = await repo.fetchCurrentProfile();
-    if (profile?.isAdmin == true) return '/admin';
+    if (profile == null) return '/onboarding';
+    if (profile.deletionScheduledAt != null) {
+      await repo.cancelScheduledAccountDeletion();
+    }
+    if (!profile.onboardingComplete) return '/onboarding';
+    if (profile.isAdmin) return '/admin';
   } catch (_) {
     // Network blip or profile missing — default landing.
   }

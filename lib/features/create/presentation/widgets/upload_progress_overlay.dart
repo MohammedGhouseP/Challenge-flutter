@@ -5,6 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
 import '../providers/create_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class UploadProgressOverlay extends ConsumerWidget {
   final VoidCallback onRetry;
@@ -25,7 +26,7 @@ class UploadProgressOverlay extends ConsumerWidget {
 
     return Positioned.fill(
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: 0.65),
+        color: AppColors.black.withValues(alpha: 0.65),
         child: Center(
           child: Container(
             width: 300,
@@ -35,7 +36,7 @@ class UploadProgressOverlay extends ConsumerWidget {
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.4),
+                  color: AppColors.black.withValues(alpha: 0.4),
                   blurRadius: 24,
                 ),
               ],
@@ -152,8 +153,7 @@ class _Uploading extends StatelessWidget {
         const SizedBox(height: 12),
         TextButton(
           onPressed: onCancel,
-          child:
-              Text('Cancel', style: AppTextStyles.bodyMedium),
+          child: Text('Cancel', style: AppTextStyles.bodyMedium),
         ),
       ],
     );
@@ -208,8 +208,8 @@ class _PulsingUploadState extends State<_PulsingUpload>
                 ),
               ],
             ),
-            child: const Icon(Icons.cloud_upload_rounded,
-                color: Colors.white, size: 30),
+            child: const Icon(AppIcons.cloud_upload_rounded,
+                color: AppColors.white, size: 30),
           ),
         );
       },
@@ -233,8 +233,7 @@ class _Success extends StatelessWidget {
           style: AppTextStyles.titleLarge,
         ),
         const SizedBox(height: 6),
-        Text('Heading back to your feed...',
-            style: AppTextStyles.bodySmall),
+        Text('Heading back to your feed...', style: AppTextStyles.bodySmall),
         const SizedBox(height: 8),
       ],
     );
@@ -278,7 +277,8 @@ class _SuccessCheckState extends State<_SuccessCheck>
           color: AppColors.success,
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.check_rounded, color: Colors.white, size: 36),
+        child: const Icon(AppIcons.check_rounded,
+            color: AppColors.white, size: 36),
       ),
     );
   }
@@ -308,7 +308,7 @@ class _ErrorState extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.error, width: 1.5),
           ),
-          child: const Icon(Icons.error_outline_rounded,
+          child: const Icon(AppIcons.error_outline_rounded,
               color: AppColors.error, size: 32),
         ),
         const SizedBox(height: 16),
@@ -336,7 +336,7 @@ class _ErrorState extends StatelessWidget {
                 onPressed: onRetry,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),

@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,8 +14,8 @@ final challengesRepositoryProvider = Provider<ChallengesRepository>((ref) {
 });
 
 final challengeDetailProvider =
-    FutureProvider.family<ChallengeDefinitionModel, String>((ref, challengeId) {
-  return ref.watch(challengesRepositoryProvider).fetchChallenge(challengeId);
+    StreamProvider.family<ChallengeDefinitionModel, String>((ref, challengeId) {
+  return _watchChallengeDetail(ref, challengeId);
 });
 
 final discoverableChallengesProvider =
@@ -63,6 +63,53 @@ final trendingChallengesProvider =
     ),
   );
 });
+
+Stream<ChallengeDefinitionModel> _watchChallengeDetail(
+  Ref ref,
+  String challengeId,
+) {
+  final repository = ref.watch(challengesRepositoryProvider);
+  final controller = StreamController<ChallengeDefinitionModel>();
+  var disposed = false;
+
+  Future<void> emit() async {
+    try {
+      final item = await repository.fetchChallenge(challengeId);
+      if (!disposed && !controller.isClosed) {
+        controller.add(item);
+      }
+    } catch (e, st) {
+      if (!disposed && !controller.isClosed) {
+        controller.addError(e, st);
+      }
+    }
+  }
+
+  unawaited(emit());
+
+  final channel = SupabaseService.client
+      .channel('challenge_definition_$challengeId')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'challenge_definitions',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'id',
+          value: challengeId,
+        ),
+        callback: (_) => unawaited(emit()),
+      )
+      .subscribe();
+
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(SupabaseService.client.removeChannel(channel));
+    unawaited(controller.close());
+  });
+
+  return controller.stream;
+}
 
 Stream<List<ChallengeDefinitionModel>> _watchChallengeDiscovery(
   Ref ref,
@@ -116,6 +163,66 @@ final challengeSearchProvider = FutureProvider.autoDispose
   return ref.watch(challengesRepositoryProvider).searchChallenges(query);
 });
 
+final challengeWinnerAnnouncementsProvider =
+    StreamProvider<List<ChallengeDefinitionModel>>((ref) {
+  return _watchWinnerAnnouncements(ref);
+});
+
+Stream<List<ChallengeDefinitionModel>> _watchWinnerAnnouncements(Ref ref) {
+  final repository = ref.watch(challengesRepositoryProvider);
+  final controller = StreamController<List<ChallengeDefinitionModel>>();
+  var disposed = false;
+
+  Future<void> emit() async {
+    try {
+      final items = await repository.fetchRecentWinnerAnnouncements();
+      if (!disposed && !controller.isClosed) {
+        controller.add(items);
+      }
+    } catch (e, st) {
+      if (!disposed && !controller.isClosed) {
+        controller.addError(e, st);
+      }
+    }
+  }
+
+  unawaited(emit());
+
+  final uid = SupabaseService.currentUserId;
+  var channel = SupabaseService.client
+      .channel('challenge_winner_announcements_${uid ?? 'anon'}')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'challenge_definitions',
+        callback: (_) => unawaited(emit()),
+      );
+
+  if (uid != null) {
+    channel = channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'challenge_participants',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'user_id',
+        value: uid,
+      ),
+      callback: (_) => unawaited(emit()),
+    );
+  }
+
+  final subscription = channel.subscribe();
+
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(SupabaseService.client.removeChannel(subscription));
+    unawaited(controller.close());
+  });
+
+  return controller.stream;
+}
+
 final challengeParticipantsProvider =
     FutureProvider.family<List<ChallengeParticipantModel>, String>(
         (ref, challengeId) {
@@ -131,10 +238,57 @@ final myChallengeParticipantProvider =
 });
 
 final challengeSubmissionsProvider =
-    FutureProvider.family<List<ChallengeSubmissionModel>, String>(
+    StreamProvider.family<List<ChallengeSubmissionModel>, String>(
         (ref, challengeId) {
-  return ref.watch(challengesRepositoryProvider).fetchSubmissions(challengeId);
+  return _watchChallengeSubmissions(ref, challengeId);
 });
+
+Stream<List<ChallengeSubmissionModel>> _watchChallengeSubmissions(
+  Ref ref,
+  String challengeId,
+) {
+  final repository = ref.watch(challengesRepositoryProvider);
+  final controller = StreamController<List<ChallengeSubmissionModel>>();
+  var disposed = false;
+
+  Future<void> emit() async {
+    try {
+      final items = await repository.fetchSubmissions(challengeId);
+      if (!disposed && !controller.isClosed) {
+        controller.add(items);
+      }
+    } catch (e, st) {
+      if (!disposed && !controller.isClosed) {
+        controller.addError(e, st);
+      }
+    }
+  }
+
+  unawaited(emit());
+
+  final channel = SupabaseService.client
+      .channel('challenge_submissions_$challengeId')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'challenge_submissions',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'challenge_id',
+          value: challengeId,
+        ),
+        callback: (_) => unawaited(emit()),
+      )
+      .subscribe();
+
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(SupabaseService.client.removeChannel(channel));
+    unawaited(controller.close());
+  });
+
+  return controller.stream;
+}
 
 final challengeVotesProvider =
     FutureProvider.family<Set<String>, String>((ref, challengeId) {
@@ -204,7 +358,7 @@ class SubmitProofController extends StateNotifier<ChallengeActionState> {
 
   Future<bool> submit({
     required String participantId,
-    required List<File> mediaFiles,
+    required List<XFile> mediaFiles,
     String? caption,
   }) async {
     if (state.loading) return false;
@@ -261,7 +415,7 @@ class CreateChallengeController extends StateNotifier<CreateChallengeState> {
     String? rulesText,
     required ChallengeProofType proofType,
     String? category,
-    File? coverFile,
+    XFile? coverFile,
     required DateTime startsAt,
     required DateTime endsAt,
     required String hashtag,
@@ -312,6 +466,26 @@ Future<void> voteForChallengeSubmission(
   await ref.read(challengesRepositoryProvider).voteForSubmission(submissionId);
   ref.invalidate(challengeSubmissionsProvider(challengeId));
   ref.invalidate(challengeVotesProvider(challengeId));
+}
+
+Future<String> creatorSelectChallengeWinner(
+  WidgetRef ref, {
+  required String challengeId,
+  required String submissionId,
+}) async {
+  final winnerId =
+      await ref.read(challengesRepositoryProvider).creatorSelectWinner(
+            challengeId: challengeId,
+            submissionId: submissionId,
+          );
+  ref.invalidate(challengeDetailProvider(challengeId));
+  ref.invalidate(challengeParticipantsProvider(challengeId));
+  ref.invalidate(challengeSubmissionsProvider(challengeId));
+  ref.invalidate(challengeWinnerAnnouncementsProvider);
+  ref.invalidate(discoverableChallengesProvider);
+  ref.invalidate(trendingChallengesProvider);
+  ref.invalidate(unifiedChallengesProvider);
+  return winnerId;
 }
 
 Future<void> respondToChallengeCall(

@@ -175,8 +175,7 @@ class FollowState {
   final bool busy;
   const FollowState({this.isFollowing = false, this.busy = false});
 
-  FollowState copyWith({bool? isFollowing, bool? busy}) =>
-      FollowState(
+  FollowState copyWith({bool? isFollowing, bool? busy}) => FollowState(
         isFollowing: isFollowing ?? this.isFollowing,
         busy: busy ?? this.busy,
       );
@@ -241,8 +240,8 @@ class ChallengeDetailData {
   });
 }
 
-final challengeDetailProvider = FutureProvider.family<
-    ChallengeDetailData, String>((ref, keyword) async {
+final challengeDetailProvider =
+    FutureProvider.family<ChallengeDetailData, String>((ref, keyword) async {
   final repo = ref.watch(exploreRepositoryProvider);
   final results = await Future.wait([
     repo.fetchChallengeByKeyword(keyword),

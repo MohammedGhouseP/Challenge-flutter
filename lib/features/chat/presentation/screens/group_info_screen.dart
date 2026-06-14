@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
@@ -10,6 +11,7 @@ import '../../../../shared/models/chat_model.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../providers/chat_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class GroupInfoScreen extends ConsumerWidget {
   final String chatId;
@@ -17,7 +19,8 @@ class GroupInfoScreen extends ConsumerWidget {
 
   const GroupInfoScreen({super.key, required this.chatId, this.initialChat});
 
-  Future<void> _editName(BuildContext context, WidgetRef ref, String? current) async {
+  Future<void> _editName(
+      BuildContext context, WidgetRef ref, String? current) async {
     final controller = TextEditingController(text: current ?? '');
     final next = await showDialog<String?>(
       context: context,
@@ -49,7 +52,28 @@ class GroupInfoScreen extends ConsumerWidget {
           .updateGroupChat(chatId: chatId, name: next);
       ref.invalidate(chatDetailProvider(chatId));
       ref.read(chatListProvider.notifier).refresh();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
+      if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
+    }
+  }
+
+  Future<void> _editPhoto(BuildContext context, WidgetRef ref) async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (picked == null || !context.mounted) return;
+    try {
+      final repo = ref.read(chatRepositoryProvider);
+      final url = await repo.uploadGroupPhoto(chatId, picked);
+      await repo.updateGroupChat(chatId: chatId, avatarUrl: url);
+      ref.invalidate(chatDetailProvider(chatId));
+      ref.read(chatListProvider.notifier).refresh();
+      if (context.mounted) Helpers.snack(context, 'Group photo updated');
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -58,14 +82,13 @@ class GroupInfoScreen extends ConsumerWidget {
     final user = await _userPickerSheet(context, ref);
     if (user == null || !context.mounted) return;
     try {
-      await ref
-          .read(chatRepositoryProvider)
-          .addMemberToGroup(chatId, user.id);
+      await ref.read(chatRepositoryProvider).addMemberToGroup(chatId, user.id);
       ref.invalidate(chatDetailProvider(chatId));
       ref.invalidate(chatMembersProvider(chatId));
       ref.read(chatListProvider.notifier).refresh();
       if (context.mounted) Helpers.snack(context, 'Added @${user.username}');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -102,7 +125,7 @@ class GroupInfoScreen extends ConsumerWidget {
                         hintText: 'Search by username',
                         hintStyle: AppTextStyles.bodyMedium
                             .copyWith(color: AppColors.muted),
-                        prefixIcon: const Icon(Icons.search_rounded,
+                        prefixIcon: const Icon(AppIcons.search_rounded,
                             color: AppColors.muted),
                         filled: true,
                         fillColor: AppColors.surfaceVariant,
@@ -160,8 +183,8 @@ class GroupInfoScreen extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('Remove @${u.username}?',
-            style: AppTextStyles.headingSmall),
+        title:
+            Text('Remove @${u.username}?', style: AppTextStyles.headingSmall),
         content: Text('They\'ll lose access to this conversation.',
             style: AppTextStyles.bodyMedium),
         actions: [
@@ -170,8 +193,8 @@ class GroupInfoScreen extends ConsumerWidget {
               child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove',
-                style: TextStyle(color: AppColors.error)),
+            child:
+                const Text('Remove', style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -184,7 +207,8 @@ class GroupInfoScreen extends ConsumerWidget {
       ref.invalidate(chatDetailProvider(chatId));
       ref.invalidate(chatMembersProvider(chatId));
       ref.read(chatListProvider.notifier).refresh();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -207,20 +231,19 @@ class GroupInfoScreen extends ConsumerWidget {
               child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Leave',
-                style: TextStyle(color: AppColors.error)),
+            child:
+                const Text('Leave', style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
     );
     if (confirm != true || !context.mounted) return;
     try {
-      await ref
-          .read(chatRepositoryProvider)
-          .removeMemberFromGroup(chatId, me);
+      await ref.read(chatRepositoryProvider).removeMemberFromGroup(chatId, me);
       ref.read(chatListProvider.notifier).refresh();
       if (context.mounted) context.go('/chat');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -240,14 +263,14 @@ class GroupInfoScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
+          icon: const Icon(AppIcons.arrow_back_rounded,
               color: AppColors.onBackground),
           onPressed: () => context.pop(),
         ),
         title: Text('Group info', style: AppTextStyles.headingSmall),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined,
+            icon: const Icon(AppIcons.edit_outlined,
                 color: AppColors.onBackground),
             onPressed: () => _editName(
               context,
@@ -275,19 +298,22 @@ class GroupInfoScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.symmetric(vertical: 16),
             children: [
-              _Hero(chat: chat, onEditName: () => _editName(context, ref, chat.name)),
+              _Hero(
+                chat: chat,
+                onEditName: () => _editName(context, ref, chat.name),
+                onEditPhoto: () => _editPhoto(context, ref),
+              ),
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Members',
-                          style: AppTextStyles.titleLarge),
+                      child: Text('Members', style: AppTextStyles.titleLarge),
                     ),
                     IconButton(
                       onPressed: () => _addMember(context, ref),
-                      icon: const Icon(Icons.person_add_alt_rounded,
+                      icon: const Icon(AppIcons.person_add_alt_rounded,
                           color: AppColors.primary),
                     ),
                   ],
@@ -314,8 +340,7 @@ class GroupInfoScreen extends ConsumerWidget {
                         user: m,
                         isAdmin: m.id == chat.createdBy,
                         isMe: m.id == meId,
-                        canManage:
-                            chat.createdBy == meId && m.id != meId,
+                        canManage: chat.createdBy == meId && m.id != meId,
                         onRemove: () => _removeMember(context, ref, m),
                       ),
                   ],
@@ -324,18 +349,17 @@ class GroupInfoScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text('Danger zone',
-                    style: AppTextStyles.titleLarge),
+                child: Text('Danger zone', style: AppTextStyles.titleLarge),
               ),
               const SizedBox(height: 8),
               ListTile(
                 onTap: () => _leave(context, ref),
-                leading: const Icon(Icons.logout_rounded,
-                    color: AppColors.error),
+                leading:
+                    const Icon(AppIcons.logout_rounded, color: AppColors.error),
                 title: Text(
                   'Leave group',
-                  style: AppTextStyles.bodyLarge
-                      .copyWith(color: AppColors.error),
+                  style:
+                      AppTextStyles.bodyLarge.copyWith(color: AppColors.error),
                 ),
               ),
             ],
@@ -349,7 +373,12 @@ class GroupInfoScreen extends ConsumerWidget {
 class _Hero extends StatelessWidget {
   final ChatModel chat;
   final VoidCallback onEditName;
-  const _Hero({required this.chat, required this.onEditName});
+  final VoidCallback onEditPhoto;
+  const _Hero({
+    required this.chat,
+    required this.onEditName,
+    required this.onEditPhoto,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -366,8 +395,8 @@ class _Hero extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: chat.avatarUrl == null
-                  ? const Icon(Icons.group_rounded,
-                      color: Colors.white, size: 44)
+                  ? const Icon(AppIcons.group_rounded,
+                      color: AppColors.white, size: 44)
                   : ClipOval(
                       child: SizedBox(
                         width: 96,
@@ -387,11 +416,11 @@ class _Hero extends StatelessWidget {
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: () => Helpers.snack(context, 'Photo upload coming soon.'),
+                  onTap: onEditPhoto,
                   child: const Padding(
                     padding: EdgeInsets.all(6),
-                    child: Icon(Icons.photo_camera_rounded,
-                        color: Colors.white, size: 16),
+                    child: Icon(AppIcons.photo_camera_rounded,
+                        color: AppColors.white, size: 16),
                   ),
                 ),
               ),
@@ -409,7 +438,7 @@ class _Hero extends StatelessWidget {
                 style: AppTextStyles.headingMedium,
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.edit_outlined,
+              const Icon(AppIcons.edit_outlined,
                   color: AppColors.muted, size: 16),
             ],
           ),
@@ -460,8 +489,7 @@ class _MemberTile extends StatelessWidget {
           if (isAdmin) ...[
             const SizedBox(width: 6),
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
@@ -470,8 +498,6 @@ class _MemberTile extends StatelessWidget {
                 'Admin',
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10,
                 ),
               ),
             ),

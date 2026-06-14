@@ -1,16 +1,24 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
+import '../../../../core/supabase/supabase_client.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/profile_provider.dart';
+import 'saved_posts_screen.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -20,9 +28,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _push = true;
-  bool _email = false;
   String _version = '';
+  bool _exportingData = false;
 
   @override
   void initState() {
@@ -46,6 +53,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _exportMyData() async {
+    if (_exportingData) return;
+    setState(() => _exportingData = true);
+    try {
+      final response =
+          await SupabaseService.client.functions.invoke('export-my-data');
+      final data = response.data;
+      if (response.status >= 400) {
+        throw Exception(data is Map && data['error'] != null
+            ? data['error'].toString()
+            : 'Export failed');
+      }
+      final jsonText = const JsonEncoder.withIndent('  ').convert(data);
+      final stamp = DateTime.now()
+          .toUtc()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .replaceAll('.', '-');
+      final file = XFile.fromData(
+        Uint8List.fromList(utf8.encode(jsonText)),
+        mimeType: 'application/json',
+        name: 'daredrop-data-export-$stamp.json',
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [file],
+          subject: 'DareDrop data export',
+          text: 'DareDrop data export',
+        ),
+      );
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
+      if (mounted) Helpers.snack(context, e.toString(), isError: true);
+    } finally {
+      if (mounted) setState(() => _exportingData = false);
+    }
+  }
+
   Future<void> _changePassword() async {
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
@@ -56,8 +101,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (_) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           backgroundColor: AppColors.surface,
-          title:
-              Text('Change password', style: AppTextStyles.headingSmall),
+          title: Text('Change password', style: AppTextStyles.headingSmall),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -70,14 +114,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               TextField(
                 controller: confirmCtrl,
                 obscureText: true,
-                decoration:
-                    const InputDecoration(hintText: 'Confirm password'),
+                decoration: const InputDecoration(hintText: 'Confirm password'),
               ),
               if (err != null) ...[
                 const SizedBox(height: 8),
                 Text(err!,
-                    style: AppTextStyles.caption
-                        .copyWith(color: AppColors.error)),
+                    style:
+                        AppTextStyles.caption.copyWith(color: AppColors.error)),
               ],
             ],
           ),
@@ -110,7 +153,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       await ref.read(profileRepositoryProvider).updatePassword(newCtrl.text);
       if (mounted) Helpers.snack(context, 'Password updated.');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -130,8 +174,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Log out',
-                style: TextStyle(color: AppColors.error)),
+            child:
+                const Text('Log out', style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -151,46 +195,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmCtrl = TextEditingController();
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text('Delete account?', style: AppTextStyles.headingSmall),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'This permanently removes your profile, posts, challenges, '
-              'and chats. This cannot be undone.',
-              style: AppTextStyles.bodyMedium,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text('Schedule account deletion?',
+              style: AppTextStyles.headingSmall),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Your public profile will be hidden immediately. Posts, '
+                'profile data, challenge history, chats, and account access '
+                'are permanently deleted after a 30-day grace period.',
+                style: AppTextStyles.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirmCtrl,
+                onChanged: (_) => setLocal(() {}),
+                decoration:
+                    const InputDecoration(hintText: 'Type DELETE to confirm'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmCtrl,
-              decoration:
-                  const InputDecoration(hintText: 'Type DELETE to confirm'),
+            TextButton(
+              onPressed: confirmCtrl.text.trim() == 'DELETE'
+                  ? () => Navigator.pop(ctx, true)
+                  : null,
+              child: const Text(
+                'Schedule deletion',
+                style: TextStyle(color: AppColors.error),
+              ),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(
-              context,
-              confirmCtrl.text.trim().toUpperCase() == 'DELETE',
-            ),
-            child: const Text('Delete forever',
-                style: TextStyle(color: AppColors.error)),
-          ),
-        ],
       ),
     );
+    confirmCtrl.dispose();
     if (confirm != true || !mounted) return;
     try {
-      await ref.read(profileRepositoryProvider).deleteAccount();
-      if (mounted) context.go('/login');
-    } catch (e) {
+      final deleteAt =
+          await ref.read(profileRepositoryProvider).scheduleAccountDeletion();
+      await ref.read(authControllerProvider.notifier).signOut();
+      clearUserScopedCaches(ref);
+      if (!mounted) return;
+      context.go('/login');
+      Helpers.snack(
+        context,
+        'Deletion scheduled for ${deleteAt.toLocal().toString().split('.').first}.',
+      );
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -205,7 +265,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
+          icon: const Icon(AppIcons.arrow_back_rounded,
               color: AppColors.onBackground),
           onPressed: () => context.pop(),
         ),
@@ -215,17 +275,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           const _SectionHeader('Account'),
           _NavTile(
-            icon: Icons.edit_outlined,
+            icon: AppIcons.edit_outlined,
             label: 'Edit Profile',
             onTap: () => context.push('/profile/edit'),
           ),
           _NavTile(
-            icon: Icons.lock_outline_rounded,
+            icon: AppIcons.lock_outline_rounded,
             label: 'Change Password',
             onTap: _changePassword,
           ),
+          _NavTile(
+            icon: AppIcons.alternate_email_rounded,
+            label: 'Change Email',
+            onTap: () => context.push('/profile/change-email'),
+          ),
+          ListTile(
+            onTap: _exportingData ? null : _exportMyData,
+            leading: const Icon(AppIcons.file_download_outlined,
+                color: AppColors.onSurface),
+            title: Text('Export my data', style: AppTextStyles.bodyLarge),
+            trailing: _exportingData
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(AppIcons.chevron_right_rounded,
+                    color: AppColors.muted),
+          ),
           _SwitchTile(
-            icon: Icons.privacy_tip_outlined,
+            icon: AppIcons.privacy_tip_outlined,
             label: 'Private Account',
             value: me?.isPrivate ?? false,
             onChanged: (v) async {
@@ -234,52 +313,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     .read(profileRepositoryProvider)
                     .updateProfile(isPrivate: v);
                 ref.invalidate(myProfileProvider);
-              } catch (e) {
+              } catch (e, stackTrace) {
+                Helpers.reportError(e, stackTrace);
                 if (!context.mounted) return;
                 Helpers.snack(context, e.toString(), isError: true);
               }
             },
           ),
           const _SectionHeader('Notifications'),
-          _SwitchTile(
-            icon: Icons.notifications_outlined,
-            label: 'Push Notifications',
-            value: _push,
-            onChanged: (v) => setState(() => _push = v),
-          ),
-          _SwitchTile(
-            icon: Icons.mail_outline_rounded,
-            label: 'Email Notifications',
-            value: _email,
-            onChanged: (v) => setState(() => _email = v),
+          _NavTile(
+            icon: AppIcons.notifications_outlined,
+            label: 'Notification Preferences',
+            onTap: () => context.push('/profile/notification-settings'),
           ),
           const _SectionHeader('Content'),
           _NavTile(
-            icon: Icons.block_rounded,
+            icon: AppIcons.block_rounded,
             label: 'Blocked Users',
-            onTap: () => Helpers.snack(context, 'Coming soon.'),
+            onTap: () => context.push('/profile/blocked'),
           ),
           _NavTile(
-            icon: Icons.bookmark_outline_rounded,
+            icon: AppIcons.bookmark_outline_rounded,
             label: 'Saved Posts',
-            onTap: () => Helpers.snack(context, 'Coming soon.'),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const SavedPostsScreen(),
+              ),
+            ),
           ),
           const _SectionHeader('About'),
           _NavTile(
-            icon: Icons.description_outlined,
+            icon: AppIcons.description_outlined,
             label: 'Terms of Service',
-            onTap: () => _openUrl('https://example.com/terms'),
+            onTap: () => _openUrl(AppConstants.termsOfServiceUrl),
           ),
           _NavTile(
-            icon: Icons.shield_outlined,
+            icon: AppIcons.shield_outlined,
             label: 'Privacy Policy',
-            onTap: () => _openUrl('https://example.com/privacy'),
+            onTap: () => _openUrl(AppConstants.privacyPolicyUrl),
           ),
           ListTile(
-            leading: const Icon(Icons.info_outline,
-                color: AppColors.onSurface),
-            title:
-                Text('App Version', style: AppTextStyles.bodyLarge),
+            leading:
+                const Icon(AppIcons.info_outline, color: AppColors.onSurface),
+            title: Text('App Version', style: AppTextStyles.bodyLarge),
             trailing: Text(
               _version.isEmpty ? '…' : _version,
               style: AppTextStyles.caption,
@@ -289,11 +365,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const _SectionHeader('Danger zone'),
           ListTile(
             onTap: _logOut,
-            leading: const Icon(Icons.logout_rounded, color: AppColors.error),
+            leading:
+                const Icon(AppIcons.logout_rounded, color: AppColors.error),
             title: Text(
               'Log out',
-              style: AppTextStyles.bodyLarge
-                  .copyWith(color: AppColors.error),
+              style: AppTextStyles.bodyLarge.copyWith(color: AppColors.error),
             ),
           ),
           Padding(
@@ -318,9 +394,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-      child: Text(text,
-          style: AppTextStyles.bodySmall
-              .copyWith(fontWeight: FontWeight.w600)),
+      child: Text(text, style: AppTextStyles.bodySmall),
     );
   }
 }
@@ -343,7 +417,7 @@ class _NavTile extends StatelessWidget {
       leading: Icon(icon, color: AppColors.onSurface),
       title: Text(label, style: AppTextStyles.bodyLarge),
       trailing:
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          const Icon(AppIcons.chevron_right_rounded, color: AppColors.muted),
     );
   }
 }

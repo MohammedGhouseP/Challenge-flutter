@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
+import 'package:challenge_app/core/constants/app_colors.dart';
 
 class ImageViewer extends StatelessWidget {
   final String url;
@@ -9,7 +11,7 @@ class ImageViewer extends StatelessWidget {
     return Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder(
         opaque: false,
-        barrierColor: Colors.black,
+        barrierColor: AppColors.black,
         transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (_, __, ___) => ImageViewer(url: url),
         transitionsBuilder: (_, anim, __, child) =>
@@ -21,7 +23,7 @@ class ImageViewer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.black,
       body: GestureDetector(
         onTap: () => Navigator.pop(context),
         child: Stack(
@@ -35,12 +37,13 @@ class ImageViewer extends StatelessWidget {
                   fit: BoxFit.contain,
                   placeholder: (_, __) => const Center(
                     child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(AppColors.white),
                     ),
                   ),
                   errorWidget: (_, __, ___) => const Icon(
-                    Icons.broken_image_outlined,
-                    color: Colors.white,
+                    AppIcons.broken_image_outlined,
+                    color: AppColors.white,
                     size: 48,
                   ),
                 ),
@@ -51,7 +54,8 @@ class ImageViewer extends StatelessWidget {
               right: 12,
               child: IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon:
+                    const Icon(AppIcons.close_rounded, color: AppColors.white),
               ),
             ),
           ],

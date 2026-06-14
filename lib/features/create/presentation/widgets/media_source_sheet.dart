@@ -6,6 +6,7 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/post_model.dart';
 import '../providers/create_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class MediaSourceSheet extends ConsumerWidget {
   const MediaSourceSheet({super.key});
@@ -30,7 +31,8 @@ class MediaSourceSheet extends ConsumerWidget {
       Navigator.pop(context);
       try {
         await action();
-      } catch (e) {
+      } catch (e, stackTrace) {
+        Helpers.reportError(e, stackTrace);
         if (context.mounted) {
           Helpers.snack(context, 'Could not pick media: $e', isError: true);
         }
@@ -57,19 +59,18 @@ class MediaSourceSheet extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Add media',
-                    style: AppTextStyles.headingSmall),
+                child: Text('Add media', style: AppTextStyles.headingSmall),
               ),
             ),
             const SizedBox(height: 8),
             _SourceTile(
-              icon: Icons.photo_camera_outlined,
+              icon: AppIcons.photo_camera_outlined,
               label: 'Camera',
               subtitle: 'Take a photo right now',
               onTap: () => handle(() => notifier.pickFromCamera()),
             ),
             _SourceTile(
-              icon: Icons.photo_library_outlined,
+              icon: AppIcons.photo_library_outlined,
               label: 'Gallery',
               subtitle: type == PostType.challenge
                   ? 'Pick one photo from your library'
@@ -77,7 +78,7 @@ class MediaSourceSheet extends ConsumerWidget {
               onTap: () => handle(notifier.pickFromGallery),
             ),
             _SourceTile(
-              icon: Icons.videocam_outlined,
+              icon: AppIcons.videocam_outlined,
               label: 'Video',
               subtitle: type == PostType.challenge
                   ? 'Pick one video from your library'
@@ -119,8 +120,8 @@ class _SourceTile extends StatelessWidget {
       ),
       title: Text(label, style: AppTextStyles.titleMedium),
       subtitle: Text(subtitle, style: AppTextStyles.bodySmall),
-      trailing: const Icon(Icons.chevron_right_rounded,
-          color: AppColors.muted),
+      trailing:
+          const Icon(AppIcons.chevron_right_rounded, color: AppColors.muted),
     );
   }
 }

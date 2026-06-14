@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +12,9 @@ import '../../../../core/utils/helpers.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
+import '../../../../shared/widgets/xfile_image_preview.dart';
 import '../providers/profile_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 enum _UsernameCheck { idle, loading, available, taken, invalid }
 
@@ -29,8 +30,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _displayNameController = TextEditingController();
   final _usernameController = TextEditingController();
   final _bioController = TextEditingController();
+  final _websiteController = TextEditingController();
 
-  File? _newAvatar;
+  XFile? _newAvatar;
   bool _removeAvatar = false;
   bool _isPrivate = false;
   bool _saving = false;
@@ -41,6 +43,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late String _originalUsername;
   late String _originalDisplayName;
   late String _originalBio;
+  late String _originalWebsite;
   late bool _originalPrivate;
 
   @override
@@ -49,6 +52,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _displayNameController.dispose();
     _usernameController.dispose();
     _bioController.dispose();
+    _websiteController.dispose();
     super.dispose();
   }
 
@@ -56,10 +60,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _displayNameController.text = user.displayName ?? '';
     _usernameController.text = user.username;
     _bioController.text = user.bio ?? '';
+    _websiteController.text = user.websiteUrl ?? '';
     _isPrivate = user.isPrivate;
     _originalUsername = user.username;
     _originalDisplayName = user.displayName ?? '';
     _originalBio = user.bio ?? '';
+    _originalWebsite = user.websiteUrl ?? '';
     _originalPrivate = user.isPrivate;
     _initialized = true;
   }
@@ -69,6 +75,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (_displayNameController.text.trim() != _originalDisplayName) return true;
     if (_usernameController.text.trim() != _originalUsername) return true;
     if (_bioController.text.trim() != _originalBio) return true;
+    if (_websiteController.text.trim() != _originalWebsite) return true;
     if (_isPrivate != _originalPrivate) return true;
     return false;
   }
@@ -98,8 +105,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       return;
     }
     setState(() => _usernameStatus = _UsernameCheck.loading);
-    _usernameDebounce =
-        Timer(const Duration(milliseconds: 500), () async {
+    _usernameDebounce = Timer(const Duration(milliseconds: 500), () async {
       final me = SupabaseService.currentUserId;
       if (me == null) return;
       try {
@@ -128,24 +134,24 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined,
+              leading: const Icon(AppIcons.photo_camera_outlined,
                   color: AppColors.onSurface),
               title: Text('Take photo', style: AppTextStyles.bodyLarge),
               onTap: () => Navigator.pop(context, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined,
+              leading: const Icon(AppIcons.photo_library_outlined,
                   color: AppColors.onSurface),
-              title: Text('Choose from gallery',
-                  style: AppTextStyles.bodyLarge),
+              title:
+                  Text('Choose from gallery', style: AppTextStyles.bodyLarge),
               onTap: () => Navigator.pop(context, 'gallery'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline,
-                  color: AppColors.error),
+              leading:
+                  const Icon(AppIcons.delete_outline, color: AppColors.error),
               title: Text('Remove photo',
-                  style: AppTextStyles.bodyLarge
-                      .copyWith(color: AppColors.error)),
+                  style:
+                      AppTextStyles.bodyLarge.copyWith(color: AppColors.error)),
               onTap: () => Navigator.pop(context, 'remove'),
             ),
             const SizedBox(height: 4),
@@ -163,17 +169,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     try {
       final picked = await _picker.pickImage(
-        source:
-            source == 'camera' ? ImageSource.camera : ImageSource.gallery,
+        source: source == 'camera' ? ImageSource.camera : ImageSource.gallery,
         imageQuality: 90,
         maxWidth: 1024,
       );
       if (picked == null) return;
       setState(() {
-        _newAvatar = File(picked.path);
+        _newAvatar = picked;
         _removeAvatar = false;
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -190,6 +196,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         displayName: _displayNameController.text,
         username: _usernameController.text,
         bio: _bioController.text,
+        websiteUrl: _websiteController.text,
         avatarFile: _newAvatar,
         isPrivate: _isPrivate,
       );
@@ -197,7 +204,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (!mounted) return;
       Helpers.snack(context, 'Profile updated!');
       context.pop();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) {
         Helpers.snack(context, e.toString(), isError: true);
         setState(() => _saving = false);
@@ -218,8 +226,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         leading: TextButton(
           onPressed: () => context.pop(),
           child: Text('Cancel',
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.muted)),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.muted)),
         ),
         leadingWidth: 80,
         actions: [
@@ -249,6 +256,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             displayNameController: _displayNameController,
             usernameController: _usernameController,
             bioController: _bioController,
+            websiteController: _websiteController,
             onUsernameChanged: _onUsernameChanged,
             usernameStatus: _usernameStatus,
             isPrivate: _isPrivate,
@@ -292,25 +300,26 @@ class _SaveAction extends StatelessWidget {
                   child: Text(
                     'Save',
                     style: AppTextStyles.button.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                      color: AppColors.white,
                     ),
                   ),
                 )
               : Text('Save',
-                  style: AppTextStyles.button.copyWith(color: AppColors.muted))),
+                  style:
+                      AppTextStyles.button.copyWith(color: AppColors.muted))),
     );
   }
 }
 
 class _Form extends StatelessWidget {
   final UserModel user;
-  final File? newAvatar;
+  final XFile? newAvatar;
   final bool avatarRemoved;
   final VoidCallback onPickAvatar;
   final TextEditingController displayNameController;
   final TextEditingController usernameController;
   final TextEditingController bioController;
+  final TextEditingController websiteController;
   final ValueChanged<String> onUsernameChanged;
   final _UsernameCheck usernameStatus;
   final bool isPrivate;
@@ -325,6 +334,7 @@ class _Form extends StatelessWidget {
     required this.displayNameController,
     required this.usernameController,
     required this.bioController,
+    required this.websiteController,
     required this.onUsernameChanged,
     required this.usernameStatus,
     required this.isPrivate,
@@ -359,7 +369,14 @@ class _Form extends StatelessWidget {
                         width: 86,
                         height: 86,
                         child: newAvatar != null
-                            ? Image.file(newAvatar!, fit: BoxFit.cover)
+                            ? XFileImagePreview(
+                                file: newAvatar!,
+                                fit: BoxFit.cover,
+                                placeholderBuilder: (_) =>
+                                    Container(color: AppColors.surfaceVariant),
+                                errorBuilder: (_) =>
+                                    Container(color: AppColors.surfaceVariant),
+                              )
                             : (avatarRemoved
                                 ? AvatarWidget(
                                     fallbackText: user.username, size: 86)
@@ -418,6 +435,16 @@ class _Form extends StatelessWidget {
           style: AppTextStyles.bodyLarge,
           decoration: _decoration(hint: 'Tell people about you...'),
         ),
+        const SizedBox(height: 20),
+        const _FieldLabel('Website'),
+        TextField(
+          controller: websiteController,
+          onChanged: (_) => onAnyChange(),
+          cursorColor: AppColors.primary,
+          keyboardType: TextInputType.url,
+          style: AppTextStyles.bodyLarge,
+          decoration: _decoration(hint: 'https://example.com'),
+        ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -432,8 +459,7 @@ class _Form extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Private Account',
-                        style: AppTextStyles.titleMedium),
+                    Text('Private Account', style: AppTextStyles.titleMedium),
                     const SizedBox(height: 2),
                     Text(
                       'Only approved followers can see your posts.',
@@ -469,23 +495,22 @@ class _Form extends StatelessWidget {
             height: 16,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
             ),
           ),
         );
       case _UsernameCheck.available:
         return const Padding(
           padding: EdgeInsets.only(right: 12),
-          child: Icon(Icons.check_circle_rounded,
+          child: Icon(AppIcons.check_circle_rounded,
               color: AppColors.success, size: 20),
         );
       case _UsernameCheck.taken:
       case _UsernameCheck.invalid:
         return const Padding(
           padding: EdgeInsets.only(right: 12),
-          child: Icon(Icons.cancel_rounded,
-              color: AppColors.error, size: 20),
+          child:
+              Icon(AppIcons.cancel_rounded, color: AppColors.error, size: 20),
         );
     }
   }
@@ -493,12 +518,10 @@ class _Form extends StatelessWidget {
   InputDecoration _decoration({String? hint, Widget? suffix}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle:
-          AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
+      hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
       filled: true,
       fillColor: AppColors.surfaceVariant,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       suffixIcon: suffix,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

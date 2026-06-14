@@ -9,6 +9,7 @@ import '../../../../shared/models/chat_model.dart';
 import '../../../../shared/models/message_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../providers/chat_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class ChatListTile extends ConsumerWidget {
   final ChatModel chat;
@@ -18,10 +19,14 @@ class ChatListTile extends ConsumerWidget {
     if (m == null) return 'Say hi 👋';
     if (m.isDeleted) return 'Message deleted';
     switch (m.type) {
-      case MessageType.image:     return '📷 Photo';
-      case MessageType.video:     return '🎬 Video';
-      case MessageType.postShare: return '📤 Shared a post';
-      case MessageType.text:      return m.content ?? '';
+      case MessageType.image:
+        return '📷 Photo';
+      case MessageType.video:
+        return '🎬 Video';
+      case MessageType.postShare:
+        return '📤 Shared a post';
+      case MessageType.text:
+        return m.content ?? '';
     }
   }
 
@@ -42,16 +47,17 @@ class ChatListTile extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.notifications_off_outlined,
+              leading: const Icon(AppIcons.notifications_off_outlined,
                   color: AppColors.muted),
               title: Text('Mute', style: AppTextStyles.bodyLarge),
               onTap: () => Navigator.pop(context, 'mute'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColors.error),
+              leading:
+                  const Icon(AppIcons.delete_outline, color: AppColors.error),
               title: Text('Delete chat',
-                  style: AppTextStyles.bodyLarge
-                      .copyWith(color: AppColors.error)),
+                  style:
+                      AppTextStyles.bodyLarge.copyWith(color: AppColors.error)),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
             const SizedBox(height: 4),
@@ -89,7 +95,8 @@ class ChatListTile extends ConsumerWidget {
       try {
         await ref.read(chatRepositoryProvider).deleteChat(chat.id);
         await ref.read(chatListProvider.notifier).refresh();
-      } catch (e) {
+      } catch (e, stackTrace) {
+        Helpers.reportError(e, stackTrace);
         if (context.mounted) {
           Helpers.snack(context, e.toString(), isError: true);
         }
@@ -129,22 +136,17 @@ class ChatListTile extends ConsumerWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.titleMedium.copyWith(
-                            fontWeight:
-                                hasUnread ? FontWeight.w700 : FontWeight.w600,
-                          ),
+                          style: hasUnread
+                              ? AppTextStyles.titleMedium
+                              : AppTextStyles.titleSmall,
                         ),
                       ),
                       if (lastMessage != null)
                         Text(
                           Helpers.timeAgo(lastMessage.createdAt),
                           style: AppTextStyles.caption.copyWith(
-                            color: hasUnread
-                                ? AppColors.primary
-                                : AppColors.muted,
-                            fontWeight: hasUnread
-                                ? FontWeight.w600
-                                : FontWeight.w400,
+                            color:
+                                hasUnread ? AppColors.primary : AppColors.muted,
                           ),
                         ),
                     ],
@@ -157,13 +159,13 @@ class ChatListTile extends ConsumerWidget {
                           _preview(lastMessage),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: (hasUnread
+                                  ? AppTextStyles.labelMedium
+                                  : AppTextStyles.bodySmall)
+                              .copyWith(
                             color: hasUnread
                                 ? AppColors.onSurface
                                 : AppColors.muted,
-                            fontWeight: hasUnread
-                                ? FontWeight.w600
-                                : FontWeight.w400,
                           ),
                         ),
                       ),
@@ -211,8 +213,7 @@ class _Avatar extends StatelessWidget {
         child: Text(
           '$memberCount',
           style: AppTextStyles.titleMedium.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
+            color: AppColors.white,
           ),
         ),
       );
@@ -242,9 +243,7 @@ class _UnreadBadge extends StatelessWidget {
       child: Text(
         count > 99 ? '99+' : '$count',
         style: AppTextStyles.caption.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          fontSize: 11,
+          color: AppColors.white,
         ),
       ),
     );

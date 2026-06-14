@@ -16,21 +16,21 @@ class PasswordStrengthIndicator extends StatelessWidget {
     final strength = Validators.passwordStrength(password);
 
     final fraction = switch (strength) {
-      PasswordStrength.weak       => 0.25,
-      PasswordStrength.fair       => 0.5,
-      PasswordStrength.strong     => 0.75,
+      PasswordStrength.weak => 0.25,
+      PasswordStrength.fair => 0.5,
+      PasswordStrength.strong => 0.75,
       PasswordStrength.veryStrong => 1.0,
     };
     final color = switch (strength) {
-      PasswordStrength.weak       => AppColors.error,
-      PasswordStrength.fair       => Colors.orange,
-      PasswordStrength.strong     => Colors.lightGreen,
-      PasswordStrength.veryStrong => Colors.green,
+      PasswordStrength.weak => AppColors.error,
+      PasswordStrength.fair => AppColors.accentAmber,
+      PasswordStrength.strong => AppColors.accentGreen,
+      PasswordStrength.veryStrong => AppColors.accentGreen,
     };
     final label = switch (strength) {
-      PasswordStrength.weak       => 'Weak',
-      PasswordStrength.fair       => 'Fair',
-      PasswordStrength.strong     => 'Strong',
+      PasswordStrength.weak => 'Weak',
+      PasswordStrength.fair => 'Fair',
+      PasswordStrength.strong => 'Strong',
       PasswordStrength.veryStrong => 'Very strong',
     };
 

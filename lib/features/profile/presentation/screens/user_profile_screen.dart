@@ -16,6 +16,7 @@ import '../../../reports/presentation/widgets/report_bottom_sheet.dart';
 import '../providers/profile_provider.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_posts_tab.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class UserProfileScreen extends ConsumerWidget {
   final String userId;
@@ -39,7 +40,7 @@ class UserProfileScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
+          icon: const Icon(AppIcons.arrow_back_rounded,
               color: AppColors.onBackground),
           onPressed: () => context.pop(),
         ),
@@ -113,7 +114,8 @@ class _ProfileOverflowMenu extends ConsumerWidget {
       if (!context.mounted) return;
       Helpers.snack(context, '@${user.username} blocked.');
       context.pop();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) {
         Helpers.snack(context, e.toString(), isError: true);
       }
@@ -124,7 +126,8 @@ class _ProfileOverflowMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<_ProfileAction>(
       color: AppColors.surface,
-      icon: const Icon(Icons.more_vert_rounded, color: AppColors.onBackground),
+      icon:
+          const Icon(AppIcons.more_vert_rounded, color: AppColors.onBackground),
       onSelected: (action) {
         switch (action) {
           case _ProfileAction.report:
@@ -202,7 +205,8 @@ class _ActionRow extends ConsumerWidget {
           .fetchOrCreateDirectChat(user.id);
       if (!context.mounted) return;
       context.push('/chat/$chatId');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (context.mounted) {
         Helpers.snack(context, e.toString(), isError: true);
       }
@@ -286,7 +290,7 @@ class _GradientAction extends StatelessWidget {
     return SizedBox(
       height: 38,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: busy ? null : onTap,
           borderRadius: BorderRadius.circular(10),
@@ -302,12 +306,14 @@ class _GradientAction extends StatelessWidget {
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(AppColors.white),
                       ),
                     )
                   : Text(
                       label,
-                      style: AppTextStyles.button.copyWith(color: Colors.white),
+                      style:
+                          AppTextStyles.button.copyWith(color: AppColors.white),
                     ),
             ),
           ),
@@ -359,7 +365,7 @@ class _PrivateLockState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.lock_outline_rounded,
+            const Icon(AppIcons.lock_outline_rounded,
                 color: AppColors.muted, size: 56),
             const SizedBox(height: 16),
             Text('🔒 This account is private', style: AppTextStyles.bodyLarge),
@@ -395,12 +401,12 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
         indicatorWeight: 2,
         tabs: const [
           Tab(
-            icon: Icon(Icons.grid_on_rounded, size: 22),
+            icon: Icon(AppIcons.grid_on_rounded, size: 22),
             iconMargin: EdgeInsets.zero,
             height: 38,
           ),
           Tab(
-            icon: Icon(Icons.emoji_events_outlined, size: 22),
+            icon: Icon(AppIcons.emoji_events_outlined, size: 22),
             iconMargin: EdgeInsets.zero,
             height: 38,
           ),

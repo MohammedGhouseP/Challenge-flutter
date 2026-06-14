@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_text_styles.dart';
+import '../../core/theme/app_theme.dart';
 
 enum AppButtonVariant { primary, secondary, outline, ghost }
 
@@ -25,7 +24,8 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onPressed == null || loading;
+    final unavailable = onPressed == null;
+    final disabled = unavailable || loading;
 
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -37,79 +37,76 @@ class AppButton extends StatelessWidget {
             height: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
             ),
           )
         else ...[
           if (icon != null) ...[
-            Icon(icon, size: 18, color: _foreground()),
-            const SizedBox(width: 8),
+            Icon(icon, size: AppIconSizes.sm, color: _foreground(unavailable)),
+            const SizedBox(width: AppSpacing.sm),
           ],
-          Text(label, style: AppTextStyles.button.copyWith(color: _foreground())),
+          Text(label,
+              style: AppTextStyles.button.copyWith(
+                color: _foreground(unavailable),
+              )),
         ],
       ],
     );
 
     final inner = SizedBox(
       width: width ?? double.infinity,
-      height: 52,
+      height: 48,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: disabled ? null : onPressed,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadii.medium,
           child: Center(child: child),
         ),
       ),
     );
 
-    final decoration = _decoration(disabled);
-    return Opacity(
-      opacity: disabled && !loading ? 0.6 : 1.0,
+    final decoration = _decoration(unavailable);
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 120),
+      opacity: disabled && !loading ? 0.9 : 1.0,
       child: DecoratedBox(decoration: decoration, child: inner),
     );
   }
 
-  BoxDecoration _decoration(bool disabled) {
+  BoxDecoration _decoration(bool unavailable) {
     switch (variant) {
       case AppButtonVariant.primary:
         return BoxDecoration(
-          gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: disabled
-              ? null
-              : [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+          color: unavailable ? AppColors.borderSubtle : AppColors.brandPrimary,
+          borderRadius: AppRadii.medium,
+          boxShadow: unavailable ? null : AppShadows.glow,
         );
       case AppButtonVariant.secondary:
-        return BoxDecoration(
-          color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(14),
+        return const BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: AppRadii.medium,
         );
       case AppButtonVariant.outline:
         return BoxDecoration(
-          border: Border.all(color: AppColors.border, width: 1),
-          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderDefault, width: 1),
+          borderRadius: AppRadii.medium,
         );
       case AppButtonVariant.ghost:
-        return BoxDecoration(borderRadius: BorderRadius.circular(14));
+        return const BoxDecoration(borderRadius: AppRadii.medium);
     }
   }
 
-  Color _foreground() {
+  Color _foreground(bool unavailable) {
+    if (unavailable) return AppColors.textTertiary;
     switch (variant) {
       case AppButtonVariant.primary:
-        return Colors.white;
+        return AppColors.white;
       case AppButtonVariant.secondary:
-        return AppColors.onBackground;
+        return AppColors.textPrimary;
       case AppButtonVariant.outline:
       case AppButtonVariant.ghost:
-        return AppColors.onSurface;
+        return AppColors.textSecondary;
     }
   }
 }

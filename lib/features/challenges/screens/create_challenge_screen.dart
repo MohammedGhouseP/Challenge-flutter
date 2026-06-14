@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,9 +8,11 @@ import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/xfile_image_preview.dart';
 import '../data/challenge_models.dart';
 import '../data/challenges_repository.dart';
 import '../providers/challenges_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class CreateChallengeScreen extends ConsumerStatefulWidget {
   const CreateChallengeScreen({super.key});
@@ -44,7 +44,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
   String _category = _categories.first;
   DateTime _startsAt = DateTime.now();
   DateTime _endsAt = DateTime.now().add(const Duration(days: 7));
-  File? _cover;
+  XFile? _cover;
   bool _editingHashtag = false;
 
   @override
@@ -94,12 +94,19 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                   ? const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.add_photo_alternate_outlined, size: 42),
+                        Icon(AppIcons.add_photo_alternate_outlined, size: 42),
                         SizedBox(height: 8),
                         Text('Add cover image'),
                       ],
                     )
-                  : Image.file(_cover!, fit: BoxFit.cover),
+                  : XFileImagePreview(
+                      file: _cover!,
+                      fit: BoxFit.cover,
+                      placeholderBuilder: (_) =>
+                          Container(color: AppColors.surfaceVariant),
+                      errorBuilder: (_) =>
+                          Container(color: AppColors.surfaceVariant),
+                    ),
             ),
           ),
           const SizedBox(height: 18),
@@ -130,7 +137,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             controller: _hashtag,
             label: 'Hashtag',
             hint: 'auto_generated',
-            prefixIcon: Icons.tag,
+            prefixIcon: AppIcons.tag,
             maxLength: 60,
             onChanged: (_) => _editingHashtag = true,
           ),
@@ -188,7 +195,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
   Future<void> _pickCover() async {
     final picked = await _picker.pickImage(source: ImageSource.gallery);
     if (picked == null) return;
-    setState(() => _cover = File(picked.path));
+    setState(() => _cover = picked);
   }
 
   Future<void> _pickStart() async {
@@ -272,7 +279,7 @@ class _DateTile extends StatelessWidget {
       title: Text(label, style: AppTextStyles.titleMedium),
       subtitle:
           Text(value.toLocal().toString(), style: AppTextStyles.bodySmall),
-      trailing: const Icon(Icons.calendar_month_outlined),
+      trailing: const Icon(AppIcons.calendar_month_outlined),
       onTap: onTap,
     );
   }

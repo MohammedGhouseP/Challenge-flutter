@@ -40,8 +40,7 @@ class ChallengeStoryBar extends ConsumerWidget {
               padding: EdgeInsets.only(right: i == list.length - 1 ? 0 : 10),
               child: _ChallengePill(
                 challenge: list[i],
-                onTap: () =>
-                    context.push('/home/challenge/${list[i].keyword}'),
+                onTap: () => context.push('/home/challenge/${list[i].keyword}'),
               ),
             ),
           );
@@ -65,9 +64,8 @@ class _ChallengePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
         borderRadius: BorderRadius.circular(14),
-        border: trending
-            ? null
-            : Border.all(color: AppColors.border, width: 1.5),
+        border:
+            trending ? null : Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -78,26 +76,26 @@ class _ChallengePill extends StatelessWidget {
             children: [
               Text(
                 trending ? '🔥' : '⚡',
-                style: const TextStyle(fontSize: 14),
+                style: AppTextStyles.bodyMedium,
               ),
               const SizedBox(width: 4),
               Text(
                 '#${challenge.keyword}',
-                style: AppTextStyles.titleMedium.copyWith(fontSize: 13),
+                style: AppTextStyles.titleSmall,
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
             '${Helpers.formatCount(challenge.participantCount)} joined',
-            style: AppTextStyles.caption.copyWith(fontSize: 11),
+            style: AppTextStyles.caption,
           ),
         ],
       ),
     );
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,

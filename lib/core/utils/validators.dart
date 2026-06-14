@@ -11,10 +11,11 @@ class Validators {
   );
 
   static final RegExp _usernameRegex = RegExp(r'^[a-zA-Z0-9_\.]+$');
-  static final RegExp _hasUpper   = RegExp(r'[A-Z]');
-  static final RegExp _hasLower   = RegExp(r'[a-z]');
-  static final RegExp _hasDigit   = RegExp(r'[0-9]');
-  static final RegExp _hasSpecial = RegExp(r'''[!@#\$%^&*(),.?":{}|<>_\-+=/\\\[\]~`;']''');
+  static final RegExp _hasUpper = RegExp(r'[A-Z]');
+  static final RegExp _hasLower = RegExp(r'[a-z]');
+  static final RegExp _hasDigit = RegExp(r'[0-9]');
+  static final RegExp _hasSpecial =
+      RegExp(r'''[!@#\$%^&*(),.?":{}|<>_\-+=/\\\[\]~`;']''');
 
   static String? email(String? value) {
     final v = value?.trim() ?? '';
@@ -52,11 +53,11 @@ class Validators {
   static PasswordStrength passwordStrength(String value) {
     if (value.isEmpty) return PasswordStrength.weak;
     var score = 0;
-    if (value.length >= 8)  score++;
+    if (value.length >= 8) score++;
     if (value.length >= 12) score++;
-    if (_hasUpper.hasMatch(value))   score++;
-    if (_hasLower.hasMatch(value))   score++;
-    if (_hasDigit.hasMatch(value))   score++;
+    if (_hasUpper.hasMatch(value)) score++;
+    if (_hasLower.hasMatch(value)) score++;
+    if (_hasDigit.hasMatch(value)) score++;
     if (_hasSpecial.hasMatch(value)) score++;
 
     if (score <= 2) return PasswordStrength.weak;

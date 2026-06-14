@@ -13,6 +13,7 @@ import '../../../../shared/widgets/avatar_widget.dart';
 import '../../../explore/presentation/screens/post_modal_viewer.dart';
 import '../providers/chat_provider.dart';
 import 'image_viewer_dialog.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class MessageBubble extends ConsumerWidget {
   final MessageModel message;
@@ -39,10 +40,8 @@ class MessageBubble extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = _isMine;
     final align = mine ? Alignment.centerRight : Alignment.centerLeft;
-    final crossAxis =
-        mine ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-    final mainAxis =
-        mine ? MainAxisAlignment.end : MainAxisAlignment.start;
+    final crossAxis = mine ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    final mainAxis = mine ? MainAxisAlignment.end : MainAxisAlignment.start;
     final maxWidth = MediaQuery.of(context).size.width * 0.75;
 
     Widget body = _BubbleBody(message: message, mine: mine);
@@ -61,7 +60,6 @@ class MessageBubble extends ConsumerWidget {
                   '@${message.sender!.username}',
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -109,7 +107,6 @@ class MessageBubble extends ConsumerWidget {
                     _timeLabel(message.createdAt),
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.muted,
-                      fontSize: 10,
                     ),
                   ),
                   if (mine) ...[
@@ -140,21 +137,15 @@ class MessageBubble extends ConsumerWidget {
           children: [
             if (message.type == MessageType.text && !message.isDeleted)
               ListTile(
-                leading:
-                    const Icon(Icons.copy_rounded, color: AppColors.onSurface),
+                leading: const Icon(AppIcons.copy_rounded,
+                    color: AppColors.onSurface),
                 title: Text('Copy', style: AppTextStyles.bodyLarge),
                 onTap: () => Navigator.pop(context, 'copy'),
               ),
-            ListTile(
-              leading: const Icon(Icons.emoji_emotions_outlined,
-                  color: AppColors.onSurface),
-              title: Text('React', style: AppTextStyles.bodyLarge),
-              onTap: () => Navigator.pop(context, 'react'),
-            ),
             if (mine && !message.isDeleted)
               ListTile(
                 leading:
-                    const Icon(Icons.delete_outline, color: AppColors.error),
+                    const Icon(AppIcons.delete_outline, color: AppColors.error),
                 title: Text('Delete',
                     style: AppTextStyles.bodyLarge
                         .copyWith(color: AppColors.error)),
@@ -172,8 +163,6 @@ class MessageBubble extends ConsumerWidget {
       await ref
           .read(messagesProvider(message.chatId).notifier)
           .deleteMessage(message.id);
-    } else if (action == 'react' && context.mounted) {
-      Helpers.snack(context, 'Reactions coming soon.');
     }
   }
 }
@@ -203,7 +192,7 @@ class _BubbleBody extends StatelessWidget {
         child: Text(
           'Message deleted',
           style: AppTextStyles.bodyMedium.copyWith(
-            color: mine ? Colors.white70 : AppColors.muted,
+            color: mine ? AppColors.white70 : AppColors.muted,
             fontStyle: FontStyle.italic,
           ),
         ),
@@ -216,7 +205,7 @@ class _BubbleBody extends StatelessWidget {
           child: Text(
             message.content ?? '',
             style: AppTextStyles.bodyMedium.copyWith(
-              color: mine ? Colors.white : AppColors.onSurface,
+              color: mine ? AppColors.white : AppColors.onSurface,
             ),
           ),
         );
@@ -239,7 +228,7 @@ class _BubbleBody extends StatelessWidget {
                 height: 180,
                 color: AppColors.surfaceVariant,
                 alignment: Alignment.center,
-                child: const Icon(Icons.broken_image_outlined,
+                child: const Icon(AppIcons.broken_image_outlined,
                     color: AppColors.muted),
               ),
             ),
@@ -252,7 +241,7 @@ class _BubbleBody extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               Container(
-                color: Colors.black,
+                color: AppColors.black,
                 height: 200,
                 width: double.infinity,
               ),
@@ -260,11 +249,11 @@ class _BubbleBody extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.5),
+                  color: AppColors.black.withValues(alpha: 0.5),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.play_arrow_rounded,
-                    color: Colors.white, size: 30),
+                child: const Icon(AppIcons.play_arrow_rounded,
+                    color: AppColors.white, size: 30),
               ),
             ],
           ),
@@ -309,7 +298,8 @@ class _PostShareCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final post = message.sharedPost;
     final missing = post == null && message.sharedPostId != null;
-    final media = post?.mediaUrls.isNotEmpty == true ? post!.mediaUrls.first : null;
+    final media =
+        post?.mediaUrls.isNotEmpty == true ? post!.mediaUrls.first : null;
 
     return Container(
       width: 240,
@@ -325,12 +315,12 @@ class _PostShareCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
             child: Row(
               children: [
-                const Icon(Icons.send_outlined,
+                const Icon(AppIcons.send_outlined,
                     color: AppColors.muted, size: 14),
                 const SizedBox(width: 6),
                 Text('Shared a post',
-                    style: AppTextStyles.caption.copyWith(
-                        color: AppColors.muted, fontWeight: FontWeight.w600)),
+                    style:
+                        AppTextStyles.caption.copyWith(color: AppColors.muted)),
               ],
             ),
           ),
@@ -350,12 +340,11 @@ class _PostShareCard extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: media,
                   fit: BoxFit.cover,
-                  placeholder: (_, __) =>
-                      Container(color: AppColors.surface),
+                  placeholder: (_, __) => Container(color: AppColors.surface),
                   errorWidget: (_, __, ___) => Container(
                     color: AppColors.surface,
                     alignment: Alignment.center,
-                    child: const Icon(Icons.image_outlined,
+                    child: const Icon(AppIcons.image_outlined,
                         color: AppColors.muted),
                   ),
                 ),
@@ -393,7 +382,6 @@ class _PostShareCard extends StatelessWidget {
                     'View Post →',
                     style: AppTextStyles.button.copyWith(
                       color: AppColors.primary,
-                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -414,7 +402,7 @@ class _ReadReceipt extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isRead ? AppColors.primary : AppColors.muted;
     return Icon(
-      isRead ? Icons.done_all_rounded : Icons.done_rounded,
+      isRead ? AppIcons.done_all_rounded : AppIcons.done_rounded,
       size: 14,
       color: color,
     );

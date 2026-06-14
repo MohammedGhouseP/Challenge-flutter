@@ -18,8 +18,7 @@ class SendAsChallengeDialog extends ConsumerStatefulWidget {
       _SendAsChallengeDialogState();
 }
 
-class _SendAsChallengeDialogState
-    extends ConsumerState<SendAsChallengeDialog> {
+class _SendAsChallengeDialogState extends ConsumerState<SendAsChallengeDialog> {
   final _controller = TextEditingController(text: '#');
   PostVisibility _visibility = PostVisibility.public;
   bool _busy = false;
@@ -75,7 +74,8 @@ class _SendAsChallengeDialogState
       ref.invalidate(challengesBarProvider);
       ref.read(feedPostsProvider.notifier).refresh();
       Helpers.snack(context, 'Challenge launched! 🔥');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -120,8 +120,8 @@ class _SendAsChallengeDialogState
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 12),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 errorText: _error,
               ),
             ),
@@ -188,8 +188,7 @@ class _VisibilityToggle extends StatelessWidget {
           child: Text(
             label,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: active ? Colors.white : AppColors.muted,
-              fontWeight: FontWeight.w600,
+              color: active ? AppColors.white : AppColors.muted,
             ),
           ),
         ),

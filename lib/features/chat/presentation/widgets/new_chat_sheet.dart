@@ -9,6 +9,7 @@ import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../providers/chat_provider.dart';
 import 'user_search_tile.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class NewChatSheet extends ConsumerStatefulWidget {
   const NewChatSheet({super.key});
@@ -61,7 +62,8 @@ class _NewChatSheetState extends ConsumerState<NewChatSheet> {
       ref.read(chatListProvider.notifier).refresh();
       Navigator.pop(context);
       context.push('/chat/$chatId');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, e.toString(), isError: true);
     }
   }
@@ -98,7 +100,8 @@ class _NewChatSheetState extends ConsumerState<NewChatSheet> {
       ref.read(chatListProvider.notifier).refresh();
       Navigator.pop(context);
       context.push('/chat/$chatId');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      Helpers.reportError(e, stackTrace);
       if (mounted) Helpers.snack(context, e.toString(), isError: true);
     } finally {
       if (mounted) setState(() => _creating = false);
@@ -133,9 +136,8 @@ class _NewChatSheetState extends ConsumerState<NewChatSheet> {
                 controller: _searchController,
                 groupMode: _mode == _Mode.groupMembers,
                 selectedIds: _selectedIds,
-                onTapUser: (u) => _mode == _Mode.direct
-                    ? _openDirect(u)
-                    : _toggleSelect(u),
+                onTapUser: (u) =>
+                    _mode == _Mode.direct ? _openDirect(u) : _toggleSelect(u),
               ),
           ],
         ),
@@ -173,8 +175,7 @@ class _Header extends StatelessWidget {
           child: Text('New group', style: AppTextStyles.link),
         ),
       _Mode.groupMembers => TextButton(
-          onPressed:
-              canProceed ? () => onModeChange(_Mode.groupDetails) : null,
+          onPressed: canProceed ? () => onModeChange(_Mode.groupDetails) : null,
           child: Text(
             'Next',
             style: AppTextStyles.link.copyWith(
@@ -194,9 +195,7 @@ class _Header extends StatelessWidget {
                         AlwaysStoppedAnimation<Color>(AppColors.primary),
                   ),
                 )
-              : Text('Create',
-                  style: AppTextStyles.link
-                      .copyWith(fontWeight: FontWeight.w700)),
+              : Text('Create', style: AppTextStyles.link),
         ),
     };
 
@@ -205,7 +204,7 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.close_rounded, color: AppColors.muted),
+            icon: const Icon(AppIcons.close_rounded, color: AppColors.muted),
             onPressed: () {
               if (mode == _Mode.groupDetails) {
                 onModeChange(_Mode.groupMembers);
@@ -218,8 +217,7 @@ class _Header extends StatelessWidget {
           ),
           Expanded(
             child: Text(title,
-                style: AppTextStyles.headingSmall,
-                textAlign: TextAlign.center),
+                style: AppTextStyles.headingSmall, textAlign: TextAlign.center),
           ),
           trailing,
         ],
@@ -258,10 +256,10 @@ class _SearchAndResults extends ConsumerWidget {
               onChanged: notifier.onQueryChanged,
               decoration: InputDecoration(
                 hintText: 'Search by username',
-                hintStyle: AppTextStyles.bodyMedium
-                    .copyWith(color: AppColors.muted),
-                prefixIcon: const Icon(Icons.search_rounded,
-                    color: AppColors.muted),
+                hintStyle:
+                    AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
+                prefixIcon:
+                    const Icon(AppIcons.search_rounded, color: AppColors.muted),
                 filled: true,
                 fillColor: AppColors.surfaceVariant,
                 contentPadding:
@@ -327,7 +325,7 @@ class _Hint extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.search_rounded,
+            const Icon(AppIcons.search_rounded,
                 color: AppColors.muted, size: 48),
             const SizedBox(height: 12),
             Text(
@@ -349,8 +347,7 @@ class _SelectedChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final results = ref.watch(userSearchProvider).results;
-    final selected =
-        results.where((u) => selectedIds.contains(u.id)).toList();
+    final selected = results.where((u) => selectedIds.contains(u.id)).toList();
     if (selected.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
@@ -411,8 +408,8 @@ class _GroupDetails extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.group_rounded,
-                  color: Colors.white, size: 36),
+              child: const Icon(AppIcons.group_rounded,
+                  color: AppColors.white, size: 36),
             ),
           ),
           const SizedBox(height: 16),
@@ -437,8 +434,7 @@ class _GroupDetails extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text('${members.length} members',
-              style: AppTextStyles.titleMedium),
+          Text('${members.length} members', style: AppTextStyles.titleMedium),
           const SizedBox(height: 8),
           ...members.map(
             (u) => Padding(

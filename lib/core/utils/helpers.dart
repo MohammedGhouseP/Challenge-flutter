@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../constants/app_colors.dart';
@@ -18,7 +21,8 @@ class Helpers {
     return count.toString();
   }
 
-  static void snack(BuildContext context, String message, {bool isError = false}) {
+  static void snack(BuildContext context, String message,
+      {bool isError = false}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
     messenger.hideCurrentSnackBar();
@@ -33,6 +37,10 @@ class Helpers {
         ),
       ),
     );
+  }
+
+  static void reportError(Object error, StackTrace stackTrace) {
+    unawaited(Sentry.captureException(error, stackTrace: stackTrace));
   }
 
   static String? extractKeyword(String text) {

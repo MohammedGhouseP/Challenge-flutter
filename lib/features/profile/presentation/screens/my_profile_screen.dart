@@ -7,9 +7,12 @@ import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../create/presentation/widgets/create_type_sheet.dart';
+import '../../../home/presentation/providers/home_provider.dart';
 import '../providers/profile_provider.dart';
+import 'saved_posts_screen.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_posts_tab.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class MyProfileScreen extends ConsumerWidget {
   const MyProfileScreen({super.key});
@@ -44,16 +47,17 @@ class _Body extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(myProfileProvider);
-    ref.invalidate(userPostsProvider(
-        (userId: user.id, type: PostType.post)));
-    ref.invalidate(userPostsProvider(
-        (userId: user.id, type: PostType.challenge)));
+    ref.invalidate(userPostsProvider((userId: user.id, type: PostType.post)));
+    ref.invalidate(
+        userPostsProvider((userId: user.id, type: PostType.challenge)));
+    ref.invalidate(savedPostsProvider);
+    ref.invalidate(savedPostFeedProvider);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: RefreshIndicator(
         color: AppColors.primary,
         backgroundColor: AppColors.surface,
@@ -65,16 +69,16 @@ class _Body extends ConsumerWidget {
               elevation: 0,
               pinned: true,
               floating: false,
-              title: Text('@${user.username}',
-                  style: AppTextStyles.headingSmall),
+              title:
+                  Text('@${user.username}', style: AppTextStyles.headingSmall),
               actions: [
                 IconButton(
-                  icon: const Icon(Icons.add_box_outlined,
+                  icon: const Icon(AppIcons.add_box_outlined,
                       color: AppColors.onBackground),
                   onPressed: () => CreateTypeSheet.show(context),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.menu_rounded,
+                  icon: const Icon(AppIcons.menu_rounded,
                       color: AppColors.onBackground),
                   onPressed: () => context.push('/profile/settings'),
                 ),
@@ -83,6 +87,7 @@ class _Body extends ConsumerWidget {
             SliverToBoxAdapter(
               child: ProfileHeader(
                 user: user,
+                showOwnerInsights: true,
                 actions: _EditButton(
                   onTap: () => context.push('/profile/edit'),
                 ),
@@ -97,6 +102,7 @@ class _Body extends ConsumerWidget {
             children: [
               ProfilePostsTab(userId: user.id, type: PostType.post),
               ProfilePostsTab(userId: user.id, type: PostType.challenge),
+              const SavedPostsScreen(),
             ],
           ),
         ),
@@ -124,8 +130,8 @@ class _EditButton extends StatelessWidget {
           foregroundColor: AppColors.onSurface,
         ),
         child: Text('Edit Profile',
-            style: AppTextStyles.titleMedium
-                .copyWith(color: AppColors.onSurface)),
+            style:
+                AppTextStyles.titleMedium.copyWith(color: AppColors.onSurface)),
       ),
     );
   }
@@ -150,12 +156,17 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
         indicatorWeight: 2,
         tabs: const [
           Tab(
-            icon: Icon(Icons.grid_on_rounded, size: 22),
+            icon: Icon(AppIcons.grid_on_rounded, size: 22),
             iconMargin: EdgeInsets.zero,
             height: 38,
           ),
           Tab(
-            icon: Icon(Icons.emoji_events_outlined, size: 22),
+            icon: Icon(AppIcons.emoji_events_outlined, size: 22),
+            iconMargin: EdgeInsets.zero,
+            height: 38,
+          ),
+          Tab(
+            icon: Icon(AppIcons.bookmark_border_rounded, size: 22),
             iconMargin: EdgeInsets.zero,
             height: 38,
           ),

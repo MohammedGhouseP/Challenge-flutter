@@ -62,20 +62,29 @@ class MessageModel {
 
   static MessageType _typeFromString(String s) {
     switch (s) {
-      case 'text':       return MessageType.text;
-      case 'image':      return MessageType.image;
-      case 'video':      return MessageType.video;
-      case 'post_share': return MessageType.postShare;
-      default:           return MessageType.text;
+      case 'text':
+        return MessageType.text;
+      case 'image':
+        return MessageType.image;
+      case 'video':
+        return MessageType.video;
+      case 'post_share':
+        return MessageType.postShare;
+      default:
+        return MessageType.text;
     }
   }
 
   static String typeToWire(MessageType t) {
     switch (t) {
-      case MessageType.text:      return 'text';
-      case MessageType.image:     return 'image';
-      case MessageType.video:     return 'video';
-      case MessageType.postShare: return 'post_share';
+      case MessageType.text:
+        return 'text';
+      case MessageType.image:
+        return 'image';
+      case MessageType.video:
+        return 'video';
+      case MessageType.postShare:
+        return 'post_share';
     }
   }
 
@@ -102,8 +111,7 @@ class MessageModel {
       );
 
   @override
-  bool operator ==(Object other) =>
-      other is MessageModel && other.id == id;
+  bool operator ==(Object other) => other is MessageModel && other.id == id;
 
   @override
   int get hashCode => id.hashCode;

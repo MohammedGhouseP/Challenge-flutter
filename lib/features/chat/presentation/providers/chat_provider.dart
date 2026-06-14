@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../shared/models/chat_model.dart';
@@ -220,7 +220,7 @@ class MessagesController extends StateNotifier<MessagesState> {
     }
   }
 
-  Future<void> sendMedia(File file, MessageType type) async {
+  Future<void> sendMedia(XFile file, MessageType type) async {
     state = state.copyWith(uploadProgress: 0.05, isSending: true);
     try {
       // Real progress isn't exposed by supabase storage; we fake a couple
@@ -307,8 +307,7 @@ class MessagesController extends StateNotifier<MessagesState> {
         final idx = state.messages.indexWhere((m) => m.id == id);
         if (idx == -1) return;
         final m = state.messages[idx];
-        final next = [...state.messages]
-          ..[idx] = m.copyWith(
+        final next = [...state.messages]..[idx] = m.copyWith(
             isRead: (row['is_read'] as bool?) ?? m.isRead,
             isDeleted: (row['is_deleted'] as bool?) ?? m.isDeleted,
             content: row['content'] as String?,
@@ -415,7 +414,8 @@ class UserSearchController extends StateNotifier<UserSearchState> {
   }
 }
 
-final userSearchProvider = StateNotifierProvider.autoDispose<
-    UserSearchController, UserSearchState>((ref) {
+final userSearchProvider =
+    StateNotifierProvider.autoDispose<UserSearchController, UserSearchState>(
+        (ref) {
   return UserSearchController(ref.watch(chatRepositoryProvider));
 });

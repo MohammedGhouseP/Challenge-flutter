@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../shared/models/post_model.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class VisibilitySelector extends StatelessWidget {
   final PostVisibility value;
@@ -20,7 +21,7 @@ class VisibilitySelector extends StatelessWidget {
       children: [
         Expanded(
           child: _Chip(
-            icon: Icons.public_rounded,
+            icon: AppIcons.public_rounded,
             label: 'Public',
             description: 'Everyone can see this',
             selected: value == PostVisibility.public,
@@ -30,7 +31,7 @@ class VisibilitySelector extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: _Chip(
-            icon: Icons.lock_outline_rounded,
+            icon: AppIcons.lock_outline_rounded,
             label: 'Followers',
             description: 'Only your followers',
             selected: value == PostVisibility.private,
@@ -59,10 +60,10 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AppColors.onSurface;
+    final fg = selected ? AppColors.white : AppColors.onSurface;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
@@ -73,7 +74,7 @@ class _Chip extends StatelessWidget {
             color: selected ? null : AppColors.surfaceVariant,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? Colors.transparent : AppColors.border,
+              color: selected ? AppColors.transparent : AppColors.border,
               width: 1,
             ),
           ),
@@ -93,7 +94,7 @@ class _Chip extends StatelessWidget {
                 description,
                 style: AppTextStyles.caption.copyWith(
                   color: selected
-                      ? Colors.white.withValues(alpha: 0.85)
+                      ? AppColors.white.withValues(alpha: 0.85)
                       : AppColors.muted,
                 ),
               ),

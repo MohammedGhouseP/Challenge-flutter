@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/supabase/supabase_client.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../providers/profile_provider.dart';
@@ -57,56 +56,48 @@ class _FollowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spinner = busy
-        ? const SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-            ),
-          )
-        : null;
-
-    if (isFollowing) {
-      return SizedBox(
-        width: 96,
-        height: 34,
-        child: OutlinedButton(
-          onPressed: busy ? null : onTap,
-          style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: AppColors.border),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            foregroundColor: AppColors.onSurface,
-            padding: EdgeInsets.zero,
-          ),
-          child: spinner ??
-              Text('Following',
-                  style: AppTextStyles.caption
-                      .copyWith(color: AppColors.onSurface)),
-        ),
-      );
-    }
     return SizedBox(
-      width: 96,
+      width: 100,
       height: 34,
       child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: busy ? null : onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(10),
-            ),
+        color: AppColors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: isFollowing ? AppColors.transparent : AppColors.brandPrimary,
+            borderRadius: AppRadii.pill,
+            border:
+                isFollowing ? Border.all(color: AppColors.borderDefault) : null,
+          ),
+          child: InkWell(
+            onTap: busy ? null : onTap,
+            borderRadius: AppRadii.pill,
             child: Center(
-              child: spinner ??
-                  Text('Follow',
-                      style:
-                          AppTextStyles.caption.copyWith(color: Colors.white)),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: busy
+                    ? SizedBox(
+                        key: ValueKey('busy-$isFollowing'),
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            isFollowing
+                                ? AppColors.textPrimary
+                                : AppColors.white,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        isFollowing ? 'Following' : 'Follow',
+                        key: ValueKey(isFollowing),
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: isFollowing
+                              ? AppColors.textPrimary
+                              : AppColors.white,
+                        ),
+                      ),
+              ),
             ),
           ),
         ),

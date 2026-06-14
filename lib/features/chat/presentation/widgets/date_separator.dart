@@ -16,14 +16,29 @@ class DateSeparator extends StatelessWidget {
     if (diff == 1) return 'Yesterday';
     if (diff < 7) {
       const days = [
-        'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-        'Friday', 'Saturday', 'Sunday',
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
       ];
       return days[date.weekday - 1];
     }
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}';
   }
@@ -40,7 +55,6 @@ class DateSeparator extends StatelessWidget {
             child: Text(_label(),
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.muted,
-                  fontWeight: FontWeight.w600,
                 )),
           ),
           const Expanded(child: Divider(color: AppColors.divider, height: 1)),

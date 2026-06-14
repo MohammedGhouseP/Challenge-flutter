@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../providers/explore_provider.dart';
+import 'package:challenge_app/core/theme/app_icons.dart';
 
 class SearchBarWidget extends ConsumerStatefulWidget {
   const SearchBarWidget({super.key});
@@ -49,15 +50,15 @@ class _SearchBarWidgetState extends ConsumerState<SearchBarWidget> {
         color: AppColors.surfaceVariant,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: _focusNode.hasFocus ? AppColors.primary : Colors.transparent,
+          color:
+              _focusNode.hasFocus ? AppColors.primary : AppColors.transparent,
           width: 1,
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded,
-              color: AppColors.muted, size: 20),
+          const Icon(AppIcons.search_rounded, color: AppColors.muted, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -81,7 +82,7 @@ class _SearchBarWidgetState extends ConsumerState<SearchBarWidget> {
               onTap: _clear,
               child: const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                child: Icon(Icons.close_rounded,
+                child: Icon(AppIcons.close_rounded,
                     color: AppColors.muted, size: 18),
               ),
             ),
