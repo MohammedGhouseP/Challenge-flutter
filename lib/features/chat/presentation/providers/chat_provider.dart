@@ -202,9 +202,11 @@ class MessagesController extends StateNotifier<MessagesState> {
     }
   }
 
-  Future<void> sendText(String text) async {
+  /// Returns `true` when the message was sent, `false` on empty input or
+  /// failure — lets the input bar keep the draft for retry on failure.
+  Future<bool> sendText(String text) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return false;
     state = state.copyWith(isSending: true);
     try {
       final msg = await _repo.sendMessage(
@@ -213,8 +215,10 @@ class MessagesController extends StateNotifier<MessagesState> {
         type: MessageType.text,
       );
       _prepend(msg);
+      return true;
     } catch (e) {
       state = state.copyWith(error: e.toString());
+      return false;
     } finally {
       state = state.copyWith(isSending: false);
     }

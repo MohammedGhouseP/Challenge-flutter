@@ -32,7 +32,6 @@ import '../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../features/profile/presentation/screens/blocked_users_screen.dart';
 import '../features/profile/presentation/screens/email_change_screen.dart';
 import '../features/profile/presentation/screens/followers_screen.dart';
-import '../features/profile/presentation/screens/insights_screen.dart';
 import '../features/profile/presentation/screens/my_profile_screen.dart';
 import '../features/profile/presentation/screens/notification_screen.dart';
 import '../features/profile/presentation/screens/notification_settings_screen.dart';
@@ -187,10 +186,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile/blocked',
         builder: (_, __) => const BlockedUsersScreen(),
-      ),
-      GoRoute(
-        path: '/profile/insights',
-        builder: (_, __) => const InsightsScreen(),
       ),
       GoRoute(
         path: '/profile/:userId/followers',

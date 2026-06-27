@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/supabase/supabase_client.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/helpers.dart';
 import '../../../../shared/models/user_model.dart';
 import '../../../../shared/widgets/avatar_widget.dart';
 import '../providers/profile_provider.dart';
@@ -37,7 +38,18 @@ class UserFollowTile extends ConsumerWidget {
           : _FollowButton(
               isFollowing: state.isFollowing,
               busy: state.busy,
-              onTap: notifier.toggle,
+              onTap: () async {
+                final wasFollowing = state.isFollowing;
+                final ok = await notifier.toggle();
+                if (!ok && context.mounted) {
+                  Helpers.snack(
+                    context,
+                    'Could not ${wasFollowing ? 'unfollow' : 'follow'} '
+                    '@${user.username}.',
+                    isError: true,
+                  );
+                }
+              },
             ),
     );
   }

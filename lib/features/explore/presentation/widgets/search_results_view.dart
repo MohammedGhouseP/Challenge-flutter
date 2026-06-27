@@ -208,7 +208,18 @@ class _UserRow extends ConsumerWidget {
       trailing: _FollowButton(
         isFollowing: follow.isFollowing,
         busy: follow.busy,
-        onTap: notifier.toggle,
+        onTap: () async {
+          final wasFollowing = follow.isFollowing;
+          final ok = await notifier.toggle();
+          if (!ok && context.mounted) {
+            Helpers.snack(
+              context,
+              'Could not ${wasFollowing ? 'unfollow' : 'follow'} '
+              '@${user.username}.',
+              isError: true,
+            );
+          }
+        },
       ),
     );
   }

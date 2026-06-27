@@ -22,6 +22,12 @@ class SuggestedUsersRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(suggestedUsersProvider);
+
+    ref.listen<SuggestedUsersState>(suggestedUsersProvider, (prev, next) {
+      if (next.error != null && next.error != prev?.error) {
+        Helpers.snack(context, next.error!, isError: true);
+      }
+    });
     if (state.isLoading && state.users.isEmpty) {
       return SizedBox(
         height: 132,

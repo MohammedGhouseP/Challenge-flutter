@@ -203,8 +203,10 @@ class LikeController extends StateNotifier<LikeState> {
     } catch (_) {}
   }
 
-  Future<void> toggle() async {
-    if (state.busy) return;
+  /// Returns `true` on success, `false` when the change was rolled back —
+  /// lets the caller surface failure feedback.
+  Future<bool> toggle() async {
+    if (state.busy) return false;
 
     final wasLiked = state.isLiked;
     final feed = _ref.read(feedPostsProvider.notifier);
@@ -224,10 +226,12 @@ class LikeController extends StateNotifier<LikeState> {
         postOwnerId: _post.userId,
       );
       state = state.copyWith(isLiked: liked, busy: false);
+      return true;
     } catch (_) {
       // Rollback both flag and count.
       state = state.copyWith(isLiked: wasLiked, busy: false);
       feed.patchCounts(_post.id, likes: current.likesCount);
+      return false;
     }
   }
 }
@@ -721,8 +725,10 @@ class SavePostController extends StateNotifier<SavePostState> {
     state = state.copyWith(isSaved: saved);
   }
 
-  Future<void> toggle() async {
-    if (state.busy) return;
+  /// Returns `true` on success, `false` when the change was rolled back —
+  /// lets the caller surface failure feedback.
+  Future<bool> toggle() async {
+    if (state.busy) return false;
     final previous = state.isSaved;
     state = state.copyWith(isSaved: !previous, busy: true);
     try {
@@ -730,8 +736,10 @@ class SavePostController extends StateNotifier<SavePostState> {
       state = state.copyWith(isSaved: saved, busy: false);
       _ref.invalidate(savedPostsProvider);
       _ref.invalidate(savedPostFeedProvider);
+      return true;
     } catch (_) {
       state = state.copyWith(isSaved: previous, busy: false);
+      return false;
     }
   }
 }

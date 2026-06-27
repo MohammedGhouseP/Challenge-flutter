@@ -157,8 +157,10 @@ class IsFollowingController extends StateNotifier<IsFollowingState> {
     } catch (_) {}
   }
 
-  Future<void> toggle() async {
-    if (state.busy) return;
+  /// Returns `true` on success, `false` when the change was rolled back —
+  /// lets the caller surface failure feedback (matching [unfollow]).
+  Future<bool> toggle() async {
+    if (state.busy) return false;
     final prev = state.isFollowing;
     state = state.copyWith(isFollowing: !prev, busy: true);
     try {
@@ -168,8 +170,10 @@ class IsFollowingController extends StateNotifier<IsFollowingState> {
       _ref.invalidate(userProfileProvider(_userId));
       _ref.invalidate(myProfileProvider);
       _ref.invalidate(followersProvider(_userId));
+      return true;
     } catch (_) {
       state = state.copyWith(isFollowing: prev, busy: false);
+      return false;
     }
   }
 

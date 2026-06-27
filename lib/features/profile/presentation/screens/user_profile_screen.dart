@@ -238,7 +238,12 @@ class _ActionRow extends ConsumerWidget {
       ),
     );
     if (ok == true) {
-      ref.read(isFollowingProvider(user.id).notifier).toggle();
+      final success =
+          await ref.read(isFollowingProvider(user.id).notifier).toggle();
+      if (!success && context.mounted) {
+        Helpers.snack(context, 'Could not unfollow @${user.username}.',
+            isError: true);
+      }
     }
   }
 
@@ -256,7 +261,13 @@ class _ActionRow extends ConsumerWidget {
         : _GradientAction(
             label: 'Follow',
             busy: state.busy,
-            onTap: notifier.toggle,
+            onTap: () async {
+              final ok = await notifier.toggle();
+              if (!ok && context.mounted) {
+                Helpers.snack(context, 'Could not follow @${user.username}.',
+                    isError: true);
+              }
+            },
           );
 
     return Row(

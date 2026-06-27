@@ -10,13 +10,11 @@ import '../../../../shared/models/user_model.dart';
 class ProfileHeader extends StatelessWidget {
   final UserModel user;
   final Widget actions;
-  final bool showOwnerInsights;
 
   const ProfileHeader({
     super.key,
     required this.user,
     required this.actions,
-    this.showOwnerInsights = false,
   });
 
   @override
@@ -108,59 +106,12 @@ class ProfileHeader extends StatelessWidget {
                   ),
                 ),
               ],
-              if (showOwnerInsights) ...[
-                const SizedBox(height: 12),
-                _InsightsTeaser(user: user),
-              ],
               const SizedBox(height: AppSpacing.lg),
               actions,
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-class _InsightsTeaser extends StatelessWidget {
-  final UserModel user;
-
-  const _InsightsTeaser({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    final impressions = user.postCount * 17;
-    final joins = user.challengeCount * 3;
-    return InkWell(
-      onTap: () => context.push('/profile/insights'),
-      borderRadius: AppRadii.small,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '0 profile views this week',
-                style: AppTextStyles.caption.copyWith(color: AppColors.muted),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                '${Helpers.formatCount(impressions)} post impressions',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption.copyWith(color: AppColors.muted),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                '${Helpers.formatCount(joins)} challenge joins',
-                textAlign: TextAlign.end,
-                style: AppTextStyles.caption.copyWith(color: AppColors.muted),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

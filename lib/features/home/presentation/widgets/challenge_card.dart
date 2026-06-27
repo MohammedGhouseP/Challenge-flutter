@@ -124,10 +124,15 @@ class _ChallengeCardState extends ConsumerState<ChallengeCard> {
             children: [
               _ChallengeMedia(
                 post: post,
-                onDoubleTapLike: () {
+                onDoubleTapLike: () async {
                   final like = ref.read(likeProvider(post));
                   if (!like.isLiked) {
-                    ref.read(likeProvider(post).notifier).toggle();
+                    final ok =
+                        await ref.read(likeProvider(post).notifier).toggle();
+                    if (!ok && context.mounted) {
+                      Helpers.snack(context, 'Couldn\'t update your like.',
+                          isError: true);
+                    }
                   }
                 },
               ),

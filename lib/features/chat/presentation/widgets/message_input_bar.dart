@@ -43,9 +43,15 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
   Future<void> _send() async {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
-    _controller.clear();
-    setState(() => _hasText = false);
-    await ref.read(messagesProvider(widget.chatId).notifier).sendText(text);
+    final sent =
+        await ref.read(messagesProvider(widget.chatId).notifier).sendText(text);
+    if (!mounted) return;
+    // Clear only after a confirmed send; on failure the draft stays put so
+    // the user can retry without retyping.
+    if (sent) {
+      _controller.clear();
+      setState(() => _hasText = false);
+    }
   }
 
   Future<void> _showAttachmentSheet() async {

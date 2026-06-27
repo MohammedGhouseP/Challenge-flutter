@@ -195,15 +195,19 @@ class FollowController extends StateNotifier<FollowState> {
     } catch (_) {}
   }
 
-  Future<void> toggle() async {
-    if (state.busy) return;
+  /// Returns `true` on success, `false` when the change was rolled back —
+  /// lets the caller surface failure feedback.
+  Future<bool> toggle() async {
+    if (state.busy) return false;
     final prev = state.isFollowing;
     state = state.copyWith(isFollowing: !prev, busy: true);
     try {
       final result = await _repo.toggleFollow(_userId);
       state = state.copyWith(isFollowing: result, busy: false);
+      return true;
     } catch (_) {
       state = state.copyWith(isFollowing: prev, busy: false);
+      return false;
     }
   }
 }

@@ -35,7 +35,13 @@ class PostActionsRow extends ConsumerWidget {
           _LikeButton(
             isLiked: like.isLiked,
             count: post.likesCount,
-            onTap: notifier.toggle,
+            onTap: () async {
+              final ok = await notifier.toggle();
+              if (!ok && context.mounted) {
+                Helpers.snack(context, 'Couldn\'t update your like.',
+                    isError: true);
+              }
+            },
           ),
           const SizedBox(width: 20),
           _ActionButton(
@@ -52,7 +58,15 @@ class PostActionsRow extends ConsumerWidget {
           const Spacer(),
           _BookmarkButton(
             isSaved: save.isSaved,
-            onTap: save.busy ? null : saveNotifier.toggle,
+            onTap: save.busy
+                ? null
+                : () async {
+                    final ok = await saveNotifier.toggle();
+                    if (!ok && context.mounted) {
+                      Helpers.snack(context, 'Couldn\'t update saved posts.',
+                          isError: true);
+                    }
+                  },
           ),
           if (onSendAsChallenge != null) ...[
             const SizedBox(width: AppSpacing.sm),

@@ -115,7 +115,6 @@ class _Body extends ConsumerWidget {
             SliverToBoxAdapter(
               child: ProfileHeader(
                 user: user,
-                showOwnerInsights: true,
                 actions: _EditButton(
                   onTap: () => context.push('/profile/edit'),
                 ),
