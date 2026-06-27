@@ -164,7 +164,7 @@ class _NotificationBell extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                 decoration: BoxDecoration(
                   color: AppColors.error,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadii.full,
                   border: Border.all(color: AppColors.background, width: 1.5),
                 ),
                 alignment: Alignment.center,

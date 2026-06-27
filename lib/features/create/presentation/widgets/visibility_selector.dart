@@ -65,14 +65,14 @@ class _Chip extends StatelessWidget {
     return Material(
       color: AppColors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         onTap: onTap,
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             gradient: selected ? AppColors.primaryGradient : null,
             color: selected ? null : AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             border: Border.all(
               color: selected ? AppColors.transparent : AppColors.border,
               width: 1,

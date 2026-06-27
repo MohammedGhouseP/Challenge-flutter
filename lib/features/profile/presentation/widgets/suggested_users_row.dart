@@ -32,9 +32,9 @@ class SuggestedUsersRow extends ConsumerWidget {
           separatorBuilder: (_, __) => const SizedBox(width: 10),
           itemBuilder: (_, __) => Container(
             width: 124,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadii.medium,
             ),
           ),
         ),
@@ -91,13 +91,13 @@ class _SuggestedUserCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () => context.push('/profile/${user.id}'),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadii.medium,
       child: Container(
         width: 128,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadii.medium,
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -130,8 +130,8 @@ class _SuggestedUserCard extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.medium,
                   ),
                 ),
                 child: const Text('Follow'),

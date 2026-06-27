@@ -21,12 +21,18 @@ class MessageBubble extends ConsumerWidget {
   final bool showSenderName;
   final bool showAvatar;
 
+  /// Whether this message starts a new same-sender run. Drives the top gap so
+  /// consecutive messages from one sender cluster, with a wider break when the
+  /// speaker changes. Purely a spacing concern — set by the thread.
+  final bool firstInGroup;
+
   const MessageBubble({
     super.key,
     required this.message,
     this.isGroup = false,
     this.showSenderName = false,
     this.showAvatar = false,
+    this.firstInGroup = true,
   });
 
   bool get _isMine => message.senderId == SupabaseService.currentUserId;
@@ -49,7 +55,11 @@ class MessageBubble extends ConsumerWidget {
     return Align(
       alignment: align,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        padding: EdgeInsets.only(
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          top: firstInGroup ? AppSpacing.md : AppSpacing.xs,
+        ),
         child: Column(
           crossAxisAlignment: crossAxis,
           children: [
@@ -128,7 +138,7 @@ class MessageBubble extends ConsumerWidget {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         top: false,
@@ -173,10 +183,10 @@ class _BubbleBody extends StatelessWidget {
   const _BubbleBody({required this.message, required this.mine});
 
   BorderRadius get _radius => BorderRadius.only(
-        topLeft: const Radius.circular(18),
-        topRight: const Radius.circular(18),
-        bottomLeft: Radius.circular(mine ? 18 : 4),
-        bottomRight: Radius.circular(mine ? 4 : 18),
+        topLeft: const Radius.circular(AppRadii.xl),
+        topRight: const Radius.circular(AppRadii.xl),
+        bottomLeft: Radius.circular(mine ? AppRadii.xl : 4),
+        bottomRight: Radius.circular(mine ? 4 : AppRadii.xl),
       );
 
   Decoration _decoration() => BoxDecoration(
@@ -205,7 +215,7 @@ class _BubbleBody extends StatelessWidget {
           child: Text(
             message.content ?? '',
             style: AppTextStyles.bodyMedium.copyWith(
-              color: mine ? AppColors.white : AppColors.onSurface,
+              color: mine ? AppColors.white : AppColors.textPrimary,
             ),
           ),
         );
@@ -305,7 +315,7 @@ class _PostShareCard extends StatelessWidget {
       width: 240,
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         border: Border.all(color: AppColors.border, width: 1),
       ),
       child: Column(

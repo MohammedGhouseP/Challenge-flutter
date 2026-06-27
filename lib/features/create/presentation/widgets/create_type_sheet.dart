@@ -126,7 +126,7 @@ class _OptionCard extends StatelessWidget {
       color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadii.extraLarge,
         child: Container(
           height: 120,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -142,7 +142,7 @@ class _OptionCard extends StatelessWidget {
                       AppColors.surface,
                     ],
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: AppRadii.extraLarge,
             border: Border.all(
               color: AppColors.primary
                   .withValues(alpha: isChallenge ? 0.55 : 0.35),
@@ -163,7 +163,7 @@ class _OptionCard extends StatelessWidget {
                             AppColors.primary.withValues(alpha: 0.15),
                           ],
                         ),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: AppRadii.large,
                 ),
                 alignment: Alignment.center,
                 child: Text(icon, style: AppTextStyles.displayMedium),

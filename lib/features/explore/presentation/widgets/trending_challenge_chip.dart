@@ -26,7 +26,7 @@ class TrendingChallengeChip extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: trending ? AppColors.primaryGradient : null,
         color: trending ? null : AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         boxShadow: [
           BoxShadow(
             color: AppColors.black.withValues(alpha: 0.25),
@@ -75,7 +75,7 @@ class TrendingChallengeChip extends StatelessWidget {
       color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         child: trending
             ? Container(
                 padding: const EdgeInsets.all(1.5),
@@ -84,7 +84,7 @@ class TrendingChallengeChip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(15.5),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: AppRadii.large,
                   child: inner,
                 ),
               )

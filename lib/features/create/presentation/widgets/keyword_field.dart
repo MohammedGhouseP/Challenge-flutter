@@ -70,7 +70,7 @@ class KeywordField extends StatelessWidget {
 
   OutlineInputBorder _border(Color color, {double width = 1}) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         borderSide: BorderSide(color: color, width: width),
       );
 }

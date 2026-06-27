@@ -59,10 +59,10 @@ class ProfileHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _StatsRow(user: user),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 user.displayName ?? user.username,
-                style: AppTextStyles.titleMedium,
+                style: AppTextStyles.headingSmall,
               ),
               if (user.bio != null && user.bio!.trim().isNotEmpty) ...[
                 const SizedBox(height: 4),
@@ -112,7 +112,7 @@ class ProfileHeader extends StatelessWidget {
                 const SizedBox(height: 12),
                 _InsightsTeaser(user: user),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.lg),
               actions,
             ],
           ),

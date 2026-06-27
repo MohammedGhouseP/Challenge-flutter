@@ -109,7 +109,7 @@ class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
             AspectRatio(
               aspectRatio: 9 / 14,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: AppRadii.medium,
                 child: file == null
                     ? _PickerPlaceholder(
                         onGallery: () => _pick(ImageSource.gallery),
@@ -141,17 +141,17 @@ class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
                 filled: true,
                 fillColor: AppColors.surface,
                 counterStyle: AppTextStyles.caption,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
+                border: const OutlineInputBorder(
+                  borderRadius: AppRadii.medium,
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
+                enabledBorder: const OutlineInputBorder(
+                  borderRadius: AppRadii.medium,
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.primary),
+                focusedBorder: const OutlineInputBorder(
+                  borderRadius: AppRadii.medium,
+                  borderSide: BorderSide(color: AppColors.primary),
                 ),
               ),
             ),

@@ -53,7 +53,7 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         top: false,
@@ -159,9 +159,9 @@ class _MessageInputBarState extends ConsumerState<MessageInputBar> {
                         minHeight: 40,
                         maxHeight: 140,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: AppRadii.extraLarge,
                       ),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 2),

@@ -363,7 +363,7 @@ class _StructuredChallengeDetailScreenState
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => PickWinnerBottomSheet(submissions: accepted),
     );
@@ -539,7 +539,7 @@ class _StatusPanel extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         border: Border.all(color: color, width: 1.2),
       ),
       child: Row(
@@ -599,7 +599,7 @@ class _WinnerSection extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         border: Border.all(color: AppColors.accentGold, width: 1.4),
       ),
       child: Column(
@@ -612,7 +612,7 @@ class _WinnerSection extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.accentGold.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: AppRadii.full,
                 ),
                 child: Text(
                   'Winner',
@@ -694,7 +694,7 @@ class _MySubmissionRankCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
@@ -842,7 +842,7 @@ class _WinnerPreview extends StatelessWidget {
         : null;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppRadii.medium,
       child: SizedBox(
         width: size,
         height: size,
@@ -941,7 +941,7 @@ class _LinkedPostTile extends StatelessWidget {
     final mediaUrl = post.mediaUrls.isNotEmpty ? post.mediaUrls.first : null;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadii.medium,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -1044,7 +1044,7 @@ class _StatusBox extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -1100,7 +1100,7 @@ class _Participants extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadii.large,
               border: Border.all(color: AppColors.success),
             ),
             child: Row(
@@ -1398,7 +1398,7 @@ class _SubmissionBadge extends StatelessWidget {
         color: highlighted
             ? AppColors.accentGold
             : AppColors.black.withValues(alpha: 0.58),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadii.full,
       ),
       child: Text(
         text,

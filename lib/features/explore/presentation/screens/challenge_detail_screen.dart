@@ -135,7 +135,7 @@ class _Header extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: AppRadii.medium,
                     ),
                     child: Text(
                       trending ? '🔥 TRENDING' : '⚡ GROWING',
@@ -174,8 +174,8 @@ class _Header extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(
                             color: AppColors.white, width: 1.5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadii.large,
                         ),
                         backgroundColor: AppColors.white.withValues(alpha: 0.1),
                       ),
@@ -254,7 +254,7 @@ class _StatCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -299,11 +299,11 @@ class _EmptyState extends StatelessWidget {
               color: AppColors.transparent,
               child: InkWell(
                 onTap: onStart,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadii.large,
                 child: Ink(
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppRadii.large,
                   ),
                   child: Center(
                     child: Text('Start Challenge',

@@ -121,7 +121,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         top: false,
@@ -359,7 +359,7 @@ class _ProgressHeader extends StatelessWidget {
                   margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
                   decoration: BoxDecoration(
                     color: index <= page ? AppColors.primary : AppColors.border,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: AppRadii.full,
                   ),
                 ),
               );
@@ -445,13 +445,13 @@ class _AvatarNameStep extends StatelessWidget {
           maxLength: 50,
           style: AppTextStyles.bodyLarge,
           cursorColor: AppColors.primary,
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'Your name',
             counterText: '',
             filled: true,
             fillColor: AppColors.surfaceVariant,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadii.large,
               borderSide: BorderSide.none,
             ),
           ),
@@ -513,8 +513,8 @@ class _InterestsStep extends StatelessWidget {
               side: BorderSide(
                 color: isSelected ? AppColors.primary : AppColors.border,
               ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadii.full,
               ),
             );
           }).toList(),
@@ -644,14 +644,14 @@ class _ChallengeSuggestionCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(8),
+              left: Radius.circular(AppRadii.md),
             ),
             child: SizedBox(
               width: 92,
@@ -698,8 +698,8 @@ class _ChallengeSuggestionCard extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         disabledBackgroundColor: AppColors.surfaceVariant,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadii.medium,
                         ),
                       ),
                       child: joining
@@ -735,7 +735,7 @@ class _EmptyChallenges extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: Text(

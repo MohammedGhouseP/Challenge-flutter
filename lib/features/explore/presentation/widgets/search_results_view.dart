@@ -89,7 +89,7 @@ class _StructuredChallengeRow extends StatelessWidget {
     return ListTile(
       onTap: () => context.push('/challenges/${challenge.id}'),
       leading: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         child: SizedBox(
           width: 44,
           height: 44,
@@ -150,9 +150,9 @@ class _HashtagRow extends StatelessWidget {
       leading: Container(
         width: 44,
         height: 44,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
         ),
         child: const Icon(AppIcons.emoji_events_rounded,
             color: AppColors.white, size: 22),
@@ -168,7 +168,7 @@ class _HashtagRow extends StatelessWidget {
           color: trending
               ? AppColors.primary.withValues(alpha: 0.15)
               : AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadii.medium,
         ),
         child: Text(
           trending ? '🔥 TRENDING' : '⚡ GROWING',
@@ -237,8 +237,8 @@ class _FollowButton extends StatelessWidget {
           onPressed: busy ? null : onTap,
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.border),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+            shape: const RoundedRectangleBorder(
+              borderRadius: AppRadii.medium,
             ),
             foregroundColor: AppColors.onSurface,
             padding: EdgeInsets.zero,
@@ -266,11 +266,11 @@ class _FollowButton extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: busy ? null : onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: AppRadii.medium,
           child: Ink(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadii.medium,
             ),
             child: Center(
               child: busy
@@ -325,18 +325,18 @@ class _SearchSkeleton extends StatelessWidget {
                       Container(
                         height: 14,
                         width: 140,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.surfaceVariant,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: AppRadii.small,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Container(
                         height: 12,
                         width: 90,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.surfaceVariant,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: AppRadii.small,
                         ),
                       ),
                     ],
@@ -345,9 +345,9 @@ class _SearchSkeleton extends StatelessWidget {
                 Container(
                   width: 80,
                   height: 28,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: AppRadii.medium,
                   ),
                 ),
               ],

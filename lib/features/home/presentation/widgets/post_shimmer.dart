@@ -9,8 +9,10 @@ class PostShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: AppColors.surfaceVariant,
-      highlightColor: AppColors.backgroundTertiary,
+      // Highlight must be lighter than the base so the sweep reads as a glide
+      // of light, not a dark smear.
+      baseColor: AppColors.backgroundTertiary,
+      highlightColor: AppColors.surfaceElevated,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
@@ -37,7 +39,7 @@ class PostShimmer extends StatelessWidget {
             AspectRatio(
               aspectRatio: 1,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadii.large,
                 child: Container(color: AppColors.surfaceVariant),
               ),
             ),

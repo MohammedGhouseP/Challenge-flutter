@@ -100,7 +100,7 @@ class GroupInfoScreen extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (sheetCtx) {
         return DraggableScrollableSheet(
@@ -129,8 +129,8 @@ class GroupInfoScreen extends ConsumerWidget {
                             color: AppColors.muted),
                         filled: true,
                         fillColor: AppColors.surfaceVariant,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        border: const OutlineInputBorder(
+                          borderRadius: AppRadii.large,
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -492,7 +492,7 @@ class _MemberTile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: AppRadii.small,
               ),
               child: Text(
                 'Admin',

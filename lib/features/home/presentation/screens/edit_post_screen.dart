@@ -130,17 +130,17 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
               filled: true,
               fillColor: AppColors.surface,
               counterStyle: AppTextStyles.caption,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
+              border: const OutlineInputBorder(
+                borderRadius: AppRadii.large,
+                borderSide: BorderSide(color: AppColors.border),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.border),
+              enabledBorder: const OutlineInputBorder(
+                borderRadius: AppRadii.large,
+                borderSide: BorderSide(color: AppColors.border),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.primary),
+              focusedBorder: const OutlineInputBorder(
+                borderRadius: AppRadii.large,
+                borderSide: BorderSide(color: AppColors.primary),
               ),
             ),
           ),

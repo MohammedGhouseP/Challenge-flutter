@@ -650,7 +650,7 @@ class _Badge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: AppRadii.small,
           border: Border.all(color: color, width: 0.5),
         ),
         child: Text(text, style: AppTextStyles.caption.copyWith(color: color)),
@@ -672,9 +672,9 @@ class _ReportsTabLabel extends StatelessWidget {
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.error,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadii.medium,
             ),
             child: Text(
               count.toString(),

@@ -112,7 +112,7 @@ class _CommentBottomSheetState extends ConsumerState<CommentBottomSheet> {
         return Container(
           decoration: const BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
           ),
           child: Column(
             children: [
@@ -297,7 +297,7 @@ class _CommentTileState extends ConsumerState<_CommentTile> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         child: Column(
@@ -514,8 +514,8 @@ class _CommentTileState extends ConsumerState<_CommentTile> {
             counterStyle: AppTextStyles.caption,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+            border: const OutlineInputBorder(
+              borderRadius: AppRadii.large,
               borderSide: BorderSide.none,
             ),
           ),
@@ -676,7 +676,7 @@ class _ReplyTileState extends ConsumerState<_ReplyTile> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         child: Column(
@@ -839,8 +839,8 @@ class _ReplyTileState extends ConsumerState<_ReplyTile> {
             counterStyle: AppTextStyles.caption,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+            border: const OutlineInputBorder(
+              borderRadius: AppRadii.large,
               borderSide: BorderSide.none,
             ),
           ),
@@ -1023,8 +1023,8 @@ class _CommentInput extends ConsumerWidget {
                       fillColor: AppColors.surfaceVariant,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
+                      border: const OutlineInputBorder(
+                        borderRadius: AppRadii.extraLarge,
                         borderSide: BorderSide.none,
                       ),
                     ),

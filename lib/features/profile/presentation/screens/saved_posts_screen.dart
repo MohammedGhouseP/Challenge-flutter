@@ -46,7 +46,7 @@ class _SavedPostsScreenState extends ConsumerState<SavedPostsScreen> {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         child: Column(
@@ -105,12 +105,7 @@ class _SavedPostsScreenState extends ConsumerState<SavedPostsScreen> {
     }
 
     if (state.error != null && posts.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(state.error!, style: AppTextStyles.bodyMedium),
-        ),
-      );
+      return _ErrorView(message: state.error!);
     }
 
     if (posts.isEmpty) {
@@ -159,17 +154,59 @@ class _EmptySavedPosts extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpacing.threeXl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
               AppIcons.bookmark_border_rounded,
-              color: AppColors.muted,
+              color: AppColors.textTertiary,
               size: 64,
             ),
-            const SizedBox(height: 12),
-            Text('No saved posts yet', style: AppTextStyles.bodyLarge),
+            const SizedBox(height: AppSpacing.lg),
+            Text('No saved posts yet', style: AppTextStyles.headingSmall),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Tap the bookmark on any post to save it here.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  const _ErrorView({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.threeXl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(AppIcons.error_outline,
+                color: AppColors.textTertiary, size: 56),
+            const SizedBox(height: AppSpacing.lg),
+            Text('Couldn\'t load saved posts',
+                style: AppTextStyles.headingSmall),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ],
         ),
       ),

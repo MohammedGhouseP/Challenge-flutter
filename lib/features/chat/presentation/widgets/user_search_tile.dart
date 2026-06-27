@@ -42,7 +42,7 @@ class UserSearchTile extends StatelessWidget {
                   color: selected! ? AppColors.primary : AppColors.border,
                   width: 1.5,
                 ),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: AppRadii.medium,
               ),
               child: selected!
                   ? const Icon(AppIcons.check_rounded,

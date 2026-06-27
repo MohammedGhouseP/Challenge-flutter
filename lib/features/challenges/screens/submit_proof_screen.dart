@@ -59,7 +59,7 @@ class _SubmitProofScreenState extends ConsumerState<SubmitProofScreen> {
             const SizedBox(height: 18),
             if (_media != null)
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadii.large,
                 child: SizedBox(
                   height: 220,
                   width: double.infinity,

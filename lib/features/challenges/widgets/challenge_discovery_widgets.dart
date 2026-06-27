@@ -99,13 +99,13 @@ class _ChallengeBarPill extends StatelessWidget {
       color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         child: Ink(
           width: 196,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             border: Border.all(
               color: trending ? AppColors.primary : AppColors.border,
               width: trending ? 1.5 : 1,
@@ -193,15 +193,15 @@ class ChallengeDiscoveryCard extends ConsumerWidget {
       color: AppColors.transparent,
       child: InkWell(
         onTap: () => context.push('/challenges/${challenge.id}'),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         child: Ink(
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             border: Border.all(color: AppColors.border),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -384,12 +384,12 @@ class _InlineJoinButton extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: enabled && !loading ? onTap : null,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: AppRadii.medium,
           child: Ink(
             decoration: BoxDecoration(
               gradient: enabled ? AppColors.primaryGradient : null,
               color: enabled ? null : AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadii.medium,
               border: enabled ? null : Border.all(color: AppColors.border),
             ),
             child: Center(
@@ -431,7 +431,7 @@ class _TrendingBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
       ),
       child: Row(
@@ -468,7 +468,7 @@ class _CategoryBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.black.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
       ),
       child: Text(
         label,
@@ -494,9 +494,9 @@ class _ChallengeBarSkeleton extends StatelessWidget {
       itemBuilder: (_, i) => Container(
         width: 196,
         margin: EdgeInsets.only(right: i == 3 ? 0 : 10),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadii.large,
         ),
       ),
     );

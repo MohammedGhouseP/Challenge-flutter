@@ -43,9 +43,9 @@ class _ShimmerBanner extends StatelessWidget {
       highlightColor: AppColors.backgroundTertiary,
       child: Container(
         height: 44,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
         ),
       ),
     );
@@ -63,7 +63,7 @@ class _NewBanner extends StatelessWidget {
         color: AppColors.success.withValues(alpha: 0.12),
         border: Border.all(
             color: AppColors.success.withValues(alpha: 0.4), width: 1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
       ),
       child: Row(
         children: [
@@ -106,7 +106,7 @@ class _ExistsBanner extends StatelessWidget {
               )
             : null,
         color: trending ? null : AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         border: Border.all(
           color: trending
               ? AppColors.primary.withValues(alpha: 0.5)
@@ -127,7 +127,7 @@ class _ExistsBanner extends StatelessWidget {
     return Material(
       color: AppColors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         onTap: () => context.push('/explore/challenge/${challenge.keyword}'),
         child: inner,
       ),

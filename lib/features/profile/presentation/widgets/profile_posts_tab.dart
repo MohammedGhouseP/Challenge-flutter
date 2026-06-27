@@ -27,12 +27,7 @@ class ProfilePostsTab extends ConsumerWidget {
           valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
         ),
       ),
-      error: (e, _) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(e.toString(), style: AppTextStyles.bodyMedium),
-        ),
-      ),
+      error: (e, _) => _ErrorView(message: e.toString()),
       data: (posts) {
         if (posts.isEmpty) {
           return _Empty(type: type);
@@ -65,7 +60,7 @@ class _Empty extends StatelessWidget {
     final isChallenge = type == PostType.challenge;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpacing.threeXl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -73,13 +68,59 @@ class _Empty extends StatelessWidget {
               isChallenge
                   ? AppIcons.emoji_events_outlined
                   : AppIcons.photo_camera_outlined,
-              color: AppColors.muted,
+              color: AppColors.textTertiary,
               size: 64,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               isChallenge ? 'No challenges yet' : 'No posts yet',
-              style: AppTextStyles.bodyLarge,
+              style: AppTextStyles.headingSmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              isChallenge
+                  ? 'Challenges you join will show up here.'
+                  : 'Posts you share will show up here.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  const _ErrorView({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.threeXl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(AppIcons.error_outline,
+                color: AppColors.textTertiary, size: 56),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Couldn\'t load posts',
+              style: AppTextStyles.headingSmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),

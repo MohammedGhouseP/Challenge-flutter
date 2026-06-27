@@ -30,14 +30,9 @@ class MediaPickerPlaceholder extends StatelessWidget {
       child: Container(
         height: 280,
         width: double.infinity,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.border,
-            width: 1.5,
-            style: BorderStyle.solid,
-          ),
+          borderRadius: AppRadii.extraLarge,
         ),
         child: CustomPaint(
           painter: _DashedBorderPainter(color: AppColors.border),
@@ -95,7 +90,7 @@ class _DashedBorderPainter extends CustomPainter {
     const gap = 4.0;
     final rect = RRect.fromRectAndRadius(
       Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
-      const Radius.circular(16),
+      const Radius.circular(AppRadii.xl),
     );
     final path = Path()..addRRect(rect);
 

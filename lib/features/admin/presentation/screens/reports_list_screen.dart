@@ -161,7 +161,7 @@ class _StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: color, width: 0.5),
       ),
       child: Text(

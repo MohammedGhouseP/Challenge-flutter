@@ -29,13 +29,41 @@ class MyProfileScreen extends ConsumerWidget {
             valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
           ),
         ),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(e.toString(), style: AppTextStyles.bodyMedium),
-          ),
-        ),
+        error: (e, _) => _ProfileError(message: e.toString()),
         data: (user) => _Body(user: user),
+      ),
+    );
+  }
+}
+
+class _ProfileError extends StatelessWidget {
+  final String message;
+  const _ProfileError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.threeXl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(AppIcons.error_outline,
+                color: AppColors.textTertiary, size: 56),
+            const SizedBox(height: AppSpacing.lg),
+            Text('Couldn\'t load profile', style: AppTextStyles.headingSmall),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -124,8 +152,8 @@ class _EditButton extends StatelessWidget {
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.medium,
           ),
           foregroundColor: AppColors.onSurface,
         ),

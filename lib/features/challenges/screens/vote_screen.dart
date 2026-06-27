@@ -101,7 +101,7 @@ class _SubmissionCard extends StatelessWidget {
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: AppRadii.extraLarge,
               child: submission.mediaUrls.isEmpty
                   ? Container(
                       color: AppColors.surface,

@@ -17,13 +17,13 @@ class MoreOptionsSection extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             onTap: () =>
                 notifier.setMoreOptionsExpanded(!state.moreOptionsExpanded),
             child: Padding(
@@ -89,8 +89,8 @@ class MoreOptionsSection extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.extraLarge,
         ),
         title: Text('Add location', style: AppTextStyles.headingSmall),
         content: TextField(

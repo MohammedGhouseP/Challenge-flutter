@@ -91,7 +91,7 @@ class _PostCreationScreenState extends ConsumerState<PostCreationScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.extraLarge),
         title: Text('Discard?', style: AppTextStyles.headingSmall),
         content: Text(
           'You\'ll lose what you\'ve started here.',
@@ -198,7 +198,7 @@ class _PostCreationScreenState extends ConsumerState<PostCreationScreen> {
                     )
                   else
                     const MediaPreviewSection(),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: AppSpacing.twoXl),
                   if (isChallenge) ...[
                     KeywordField(
                       controller: _keywordController,
@@ -207,7 +207,7 @@ class _PostCreationScreenState extends ConsumerState<PostCreationScreen> {
                     ),
                     const SizedBox(height: 8),
                     const KeywordHintBanner(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpacing.twoXl),
                     Text('Caption (optional)',
                         style: AppTextStyles.titleMedium),
                   ] else
@@ -280,14 +280,14 @@ class _PostCreationScreenState extends ConsumerState<PostCreationScreen> {
                       ),
                     ],
                   ],
-                  const SizedBox(height: 22),
+                  const SizedBox(height: AppSpacing.twoXl),
                   Text('Who can see this', style: AppTextStyles.titleMedium),
                   const SizedBox(height: 8),
                   VisibilitySelector(
                     value: state.visibility,
                     onChanged: notifier.setVisibility,
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: AppSpacing.twoXl),
                   const MoreOptionsSection(),
                 ],
               ),
@@ -328,25 +328,33 @@ class _SubmitAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTextStyles.button.copyWith(
-      color: enabled ? AppColors.primary : AppColors.muted,
-    );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: TextButton(
-        onPressed: enabled ? onTap : null,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: enabled ? AppColors.primaryGradient : null,
+          color: enabled ? null : AppColors.surfaceVariant,
+          borderRadius: AppRadii.full,
         ),
-        child: enabled
-            ? ShaderMask(
-                shaderCallback: (rect) =>
-                    AppColors.primaryGradient.createShader(rect),
-                blendMode: BlendMode.srcIn,
-                child:
-                    Text(label, style: style.copyWith(color: AppColors.white)),
-              )
-            : Text(label, style: style),
+        child: Material(
+          color: AppColors.transparent,
+          child: InkWell(
+            onTap: enabled ? onTap : null,
+            borderRadius: AppRadii.full,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              child: Text(
+                label,
+                style: AppTextStyles.button.copyWith(
+                  color: enabled ? AppColors.white : AppColors.textTertiary,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -363,7 +371,7 @@ class _PollMediaNotice extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -409,7 +417,7 @@ class _PollComposer extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -442,8 +450,8 @@ class _PollComposer extends StatelessWidget {
                         hintText: 'Option ${i + 1}',
                         filled: true,
                         fillColor: AppColors.surfaceVariant,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                        border: const OutlineInputBorder(
+                          borderRadius: AppRadii.medium,
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -489,14 +497,14 @@ class _QuotedPostPreview extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadii.medium,
             child: SizedBox(
               width: 56,
               height: 56,

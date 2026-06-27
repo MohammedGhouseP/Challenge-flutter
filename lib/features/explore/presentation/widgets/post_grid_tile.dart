@@ -142,7 +142,7 @@ class _Badge extends StatelessWidget {
       decoration: BoxDecoration(
         color: gradient ? null : AppColors.black.withValues(alpha: 0.45),
         gradient: gradient ? AppColors.primaryGradient : null,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadii.small,
       ),
       child: Icon(icon, color: AppColors.white, size: 14),
     );

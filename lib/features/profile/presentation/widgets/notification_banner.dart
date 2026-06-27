@@ -144,13 +144,13 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
         child: Material(
           color: AppColors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             onTap: widget.onTap,
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppRadii.large,
                 border: const Border(
                   left: BorderSide(color: AppColors.primary, width: 3),
                 ),

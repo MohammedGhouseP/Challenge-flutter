@@ -33,7 +33,7 @@ class MediaPreviewSection extends ConsumerWidget {
         AspectRatio(
           aspectRatio: 1,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.large,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -164,7 +164,7 @@ class _DurationChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
       ),
       child: Text(
         _fmt(duration),
@@ -188,8 +188,8 @@ class _ReplaceButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         side: const BorderSide(color: AppColors.border),
         minimumSize: const Size.fromHeight(44),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.large,
         ),
       ),
     );
@@ -271,7 +271,7 @@ class _Thumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final thumb = ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadii.medium,
       child: SizedBox(
         width: 60,
         height: 60,
@@ -290,7 +290,7 @@ class _Thumbnail extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: active ? AppColors.primaryGradient : null,
               color: active ? null : AppColors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadii.medium,
             ),
             child: thumb,
           ),
@@ -328,7 +328,7 @@ class _Thumbnail extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => SafeArea(
         top: false,
@@ -399,7 +399,7 @@ class _AddButton extends StatelessWidget {
         height: 60,
         decoration: BoxDecoration(
           color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadii.medium,
           border: Border.all(color: AppColors.border, width: 1),
         ),
         child: const Icon(AppIcons.add_rounded,

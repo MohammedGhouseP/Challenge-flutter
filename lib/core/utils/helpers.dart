@@ -32,8 +32,8 @@ class Helpers {
         backgroundColor: isError ? AppColors.error : AppColors.surfaceVariant,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.large,
         ),
       ),
     );

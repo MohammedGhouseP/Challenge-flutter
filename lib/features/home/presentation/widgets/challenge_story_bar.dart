@@ -63,7 +63,7 @@ class _ChallengePill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         border:
             trending ? null : Border.all(color: AppColors.border, width: 1.5),
       ),
@@ -97,7 +97,7 @@ class _ChallengePill extends StatelessWidget {
     return Material(
       color: AppColors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.large,
         onTap: onTap,
         child: trending
             ? Container(
@@ -107,7 +107,7 @@ class _ChallengePill extends StatelessWidget {
                   borderRadius: BorderRadius.circular(15.5),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: AppRadii.large,
                   child: inner,
                 ),
               )
@@ -129,9 +129,9 @@ class _SkeletonRow extends StatelessWidget {
       itemBuilder: (_, i) => Container(
         width: 110,
         margin: EdgeInsets.only(right: i == 4 ? 0 : 10),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: AppRadii.large,
         ),
       ),
     );

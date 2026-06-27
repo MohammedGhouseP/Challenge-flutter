@@ -88,7 +88,7 @@ class _SendAsChallengeDialogState extends ConsumerState<SendAsChallengeDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.extraLarge),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         child: Column(
@@ -116,8 +116,8 @@ class _SendAsChallengeDialogState extends ConsumerState<SendAsChallengeDialog> {
                 hintText: '#IceBucket',
                 filled: true,
                 fillColor: AppColors.surfaceVariant,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                border: const OutlineInputBorder(
+                  borderRadius: AppRadii.large,
                   borderSide: BorderSide.none,
                 ),
                 contentPadding:
@@ -160,9 +160,9 @@ class _VisibilityToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
       ),
       child: Row(
         children: [
@@ -182,7 +182,7 @@ class _VisibilityToggle extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             gradient: active ? AppColors.primaryGradient : null,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadii.medium,
           ),
           alignment: Alignment.center,
           child: Text(

@@ -26,7 +26,7 @@ class ReportBottomSheet extends ConsumerStatefulWidget {
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => ReportBottomSheet(
         targetType: targetType,

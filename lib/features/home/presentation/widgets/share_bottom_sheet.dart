@@ -62,7 +62,7 @@ class ShareBottomSheet extends ConsumerWidget {
         return Container(
           decoration: const BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
           ),
           child: ListView(
             controller: scrollController,
@@ -175,9 +175,9 @@ class _OptionTile extends StatelessWidget {
       leading: Container(
         width: 44,
         height: 44,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
         ),
         child: Icon(icon, color: iconColor ?? AppColors.onSurface, size: 22),
       ),

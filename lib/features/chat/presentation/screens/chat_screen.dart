@@ -229,15 +229,25 @@ class _MessagesList extends StatelessWidget {
     }
     if (state.messages.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(AppIcons.forum_outlined,
-                color: AppColors.muted, size: 56),
-            const SizedBox(height: 10),
-            Text('Say something to start the conversation.',
-                style: AppTextStyles.bodyMedium),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.threeXl),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(AppIcons.forum_outlined,
+                  color: AppColors.textTertiary, size: 56),
+              const SizedBox(height: AppSpacing.lg),
+              Text('No messages yet', style: AppTextStyles.headingSmall),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Say something to start the conversation.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -282,6 +292,7 @@ class _MessagesList extends StatelessWidget {
               isGroup: isGroup,
               showSenderName: isGroup && senderChanged,
               showAvatar: isGroup && _shouldShowAvatar(state.messages, i),
+              firstInGroup: senderChanged,
             ),
           ],
         );
@@ -307,8 +318,9 @@ class _MessagesSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shimmer.fromColors(
-      baseColor: AppColors.surfaceVariant,
-      highlightColor: AppColors.backgroundTertiary,
+      // Highlight must be lighter than the base so the sweep glides.
+      baseColor: AppColors.backgroundTertiary,
+      highlightColor: AppColors.surfaceElevated,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: List.generate(8, (i) {
@@ -320,9 +332,9 @@ class _MessagesSkeleton extends StatelessWidget {
               child: Container(
                 width: 180 + (i % 3) * 30.0,
                 height: 36,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: AppRadii.extraLarge,
                 ),
               ),
             ),

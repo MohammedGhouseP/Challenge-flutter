@@ -99,8 +99,8 @@ class _CaptionFieldState extends State<CaptionField> {
                 AppTextStyles.bodyMedium.copyWith(color: AppColors.muted),
             filled: true,
             fillColor: AppColors.surfaceVariant,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+            border: const OutlineInputBorder(
+              borderRadius: AppRadii.large,
               borderSide: BorderSide.none,
             ),
             contentPadding:

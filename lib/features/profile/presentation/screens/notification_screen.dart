@@ -178,18 +178,18 @@ class _LoadingShimmer extends StatelessWidget {
                     Container(
                       width: 160,
                       height: 12,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: AppRadii.small,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: 80,
                       height: 10,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: AppRadii.small,
                       ),
                     ),
                   ],
@@ -198,9 +198,9 @@ class _LoadingShimmer extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: AppRadii.small,
                 ),
               ),
             ],

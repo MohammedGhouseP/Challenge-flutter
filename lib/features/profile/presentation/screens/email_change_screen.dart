@@ -89,7 +89,7 @@ class _EmailChangeScreenState extends ConsumerState<EmailChangeScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadii.medium,
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
@@ -111,9 +111,9 @@ class _EmailChangeScreenState extends ConsumerState<EmailChangeScreen> {
                       horizontal: 14,
                       vertical: 15,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppRadii.large,
                     ),
                     child: Row(
                       children: [

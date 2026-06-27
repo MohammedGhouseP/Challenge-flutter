@@ -105,7 +105,7 @@ class _PostMediaViewState extends State<PostMediaView>
       child: AspectRatio(
         aspectRatio: 1,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -216,7 +216,7 @@ class _CountBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
       ),
       child: Text(
         text,

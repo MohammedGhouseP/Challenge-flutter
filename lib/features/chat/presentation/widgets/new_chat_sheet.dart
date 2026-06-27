@@ -20,7 +20,7 @@ class NewChatSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => DraggableScrollableSheet(
         initialChildSize: 0.85,
@@ -264,8 +264,8 @@ class _SearchAndResults extends ConsumerWidget {
                 fillColor: AppColors.surfaceVariant,
                 contentPadding:
                     const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                border: const OutlineInputBorder(
+                  borderRadius: AppRadii.large,
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -427,8 +427,8 @@ class _GroupDetails extends StatelessWidget {
               fillColor: AppColors.surfaceVariant,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+              border: const OutlineInputBorder(
+                borderRadius: AppRadii.large,
                 borderSide: BorderSide.none,
               ),
             ),

@@ -163,7 +163,7 @@ class _StoryViewerScreenState extends ConsumerState<StoryViewerScreen>
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
       ),
       builder: (_) => _StoryViewersSheet(storyId: _story.id),
     ).whenComplete(() {
@@ -343,7 +343,7 @@ class _ProgressBars extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: AppRadii.full,
                 child: Container(
                   height: 3,
                   color: AppColors.white24,

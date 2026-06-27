@@ -82,8 +82,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                   fillColor: AppColors.surfaceVariant,
                   contentPadding:
                       const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  border: const OutlineInputBorder(
+                    borderRadius: AppRadii.large,
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -159,13 +159,13 @@ class _Empty extends StatelessWidget {
             color: AppColors.transparent,
             child: InkWell(
               onTap: onCompose,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadii.large,
               child: Ink(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: AppRadii.large,
                 ),
                 child: Text('New message',
                     style:
@@ -209,18 +209,18 @@ class _ChatListSkeleton extends StatelessWidget {
                     Container(
                       width: 140,
                       height: 12,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: AppRadii.small,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       height: 10,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: AppRadii.small,
                       ),
                     ),
                   ],

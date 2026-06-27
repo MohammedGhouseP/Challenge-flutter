@@ -293,11 +293,11 @@ class _GradientAction extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: busy ? null : onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: AppRadii.medium,
           child: Ink(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadii.medium,
             ),
             child: Center(
               child: busy
@@ -341,8 +341,8 @@ class _OutlinedAction extends StatelessWidget {
         onPressed: busy ? null : onTap,
         style: OutlinedButton.styleFrom(
           side: const BorderSide(color: AppColors.border),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.medium,
           ),
           foregroundColor: AppColors.onSurface,
         ),

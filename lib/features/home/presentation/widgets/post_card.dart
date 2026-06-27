@@ -187,7 +187,7 @@ class PollCard extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -237,7 +237,7 @@ class _PollVoteButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(44),
         side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.medium),
       ),
       child: Text(text, style: AppTextStyles.titleMedium),
     );
@@ -261,7 +261,7 @@ class _PollResultBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final percent = totalVotes == 0 ? 0.0 : votes / totalVotes;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppRadii.medium,
       child: Stack(
         children: [
           Container(
@@ -331,7 +331,7 @@ class QuotePostCard extends StatelessWidget {
         children: [
           if (thumb != null) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadii.medium,
               child: Image.network(
                 thumb,
                 width: 58,
@@ -386,7 +386,7 @@ class _QuoteShell extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
         border: Border.all(color: AppColors.border),
       ),
       child: child,

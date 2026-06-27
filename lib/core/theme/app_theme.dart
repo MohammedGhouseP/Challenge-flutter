@@ -182,27 +182,40 @@ class AppRadii {
 class AppShadows {
   AppShadows._();
 
+  // Layered, low-opacity shadows read as "lifted" rather than "drop-shadowed"
+  // — a soft ambient pass plus a tighter key shadow for definition.
   static List<BoxShadow> get card => [
         BoxShadow(
-          color: AppColors.black.withValues(alpha: 0.3),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
+          color: AppColors.black.withValues(alpha: 0.18),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+        BoxShadow(
+          color: AppColors.black.withValues(alpha: 0.12),
+          blurRadius: 4,
+          offset: const Offset(0, 1),
         ),
       ];
 
   static List<BoxShadow> get modal => [
         BoxShadow(
-          color: AppColors.black.withValues(alpha: 0.5),
-          blurRadius: 24,
-          offset: const Offset(0, 8),
+          color: AppColors.black.withValues(alpha: 0.45),
+          blurRadius: 32,
+          offset: const Offset(0, 12),
+        ),
+        BoxShadow(
+          color: AppColors.black.withValues(alpha: 0.25),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
         ),
       ];
 
+  // Restrained accent glow — present enough to feel premium, not neon.
   static List<BoxShadow> get glow => [
         BoxShadow(
-          color: AppColors.brandPrimary.withValues(alpha: 0.4),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
+          color: AppColors.brandPrimary.withValues(alpha: 0.28),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
         ),
       ];
 

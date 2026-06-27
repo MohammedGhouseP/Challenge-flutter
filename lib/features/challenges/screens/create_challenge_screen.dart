@@ -86,9 +86,9 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             child: Container(
               height: 170,
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppRadii.large,
               ),
               child: _cover == null
                   ? const Column(

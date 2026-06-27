@@ -116,7 +116,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         context: context,
         backgroundColor: AppColors.surface,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
         ),
         builder: (_) => SafeArea(
           child: ListView.separated(
@@ -250,7 +250,7 @@ class _ExploreTabs extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
@@ -290,11 +290,11 @@ class _TabButton extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: AppRadii.medium,
           child: Ink(
             decoration: BoxDecoration(
               color: selected ? AppColors.primary : AppColors.transparent,
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: AppRadii.medium,
             ),
             child: Center(
               child: Text(
@@ -377,12 +377,12 @@ class _FilterChip extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: AppRadii.medium,
           child: Ink(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: selected ? AppColors.primary : AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppRadii.medium,
               border: Border.all(
                 color: selected ? AppColors.primary : AppColors.border,
               ),
@@ -428,9 +428,9 @@ class _ChallengeGrid extends ConsumerWidget {
           ),
           delegate: SliverChildBuilderDelegate(
             (_, __) => Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppRadii.large,
               ),
             ),
             childCount: 6,

@@ -139,7 +139,7 @@ class NotificationTile extends ConsumerWidget {
                 if (showThumbnail) ...[
                   const SizedBox(width: 10),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: AppRadii.small,
                     child: CachedNetworkImage(
                       imageUrl: thumbnailUrl,
                       width: 48,

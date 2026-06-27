@@ -203,7 +203,7 @@ class _ChallengeMedia extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 1,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
           child: Container(
             color: AppColors.surface,
             padding: const EdgeInsets.fromLTRB(18, 66, 18, 18),
@@ -240,7 +240,7 @@ class _ChallengeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.lg)),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
@@ -286,7 +286,7 @@ class _StageChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
       ),
       child: Text(
         trending ? '🔥 TRENDING' : '⚡ GROWING',
@@ -308,7 +308,7 @@ class _CountChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.black.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadii.medium,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -339,11 +339,11 @@ class _JoinRow extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: onJoin,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.large,
           child: Ink(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadii.large,
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),

@@ -33,7 +33,7 @@ class UploadProgressOverlay extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: AppRadii.extraLarge,
               boxShadow: [
                 BoxShadow(
                   color: AppColors.black.withValues(alpha: 0.4),
@@ -121,7 +121,7 @@ class _Uploading extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         ClipRRect(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: AppRadii.small,
           child: SizedBox(
             height: 8,
             child: Stack(
@@ -337,8 +337,8 @@ class _ErrorState extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.medium,
                   ),
                 ),
                 child: const Text('Retry'),

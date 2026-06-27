@@ -195,7 +195,7 @@ class _WinnerAnnouncementCard extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: AppColors.accentGold.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AppRadii.full,
                     ),
                     child: Text(
                       'Winner announced',
@@ -213,7 +213,7 @@ class _WinnerAnnouncementCard extends StatelessWidget {
               Row(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: AppRadii.medium,
                     child: SizedBox(
                       width: 72,
                       height: 72,
@@ -295,31 +295,42 @@ class _EmptyFeed extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpacing.threeXl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(AppIcons.inbox_outlined,
-                color: AppColors.muted, size: 64),
-            const SizedBox(height: 16),
-            Text('Your feed is empty.', style: AppTextStyles.headingSmall),
-            const SizedBox(height: 8),
+                color: AppColors.textTertiary, size: 64),
+            const SizedBox(height: AppSpacing.lg),
+            Text('Your feed is empty', style: AppTextStyles.headingMedium),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Follow people or create the first post to fill it up.',
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.twoXl),
             const SizedBox(
               height: 156,
               child: SuggestedUsersRow(
                 padding: EdgeInsets.symmetric(horizontal: 0),
               ),
             ),
-            const SizedBox(height: 16),
-            TextButton(
+            const SizedBox(height: AppSpacing.lg),
+            TextButton.icon(
               onPressed: onRetry,
-              child: Text('Refresh', style: AppTextStyles.link),
+              icon: const Icon(AppIcons.update_rounded, size: AppIconSizes.xs),
+              label: const Text('Refresh'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.brandLight,
+                textStyle: AppTextStyles.link,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                ),
+              ),
             ),
           ],
         ),
@@ -355,7 +366,7 @@ class _NotificationBell extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                 decoration: BoxDecoration(
                   color: AppColors.error,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadii.full,
                   border: Border.all(color: AppColors.background, width: 1.5),
                 ),
                 alignment: Alignment.center,

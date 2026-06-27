@@ -181,7 +181,7 @@ class _PostPreview extends StatelessWidget {
         if (media.isNotEmpty) ...[
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadii.medium,
             child: Image.network(
               media.first as String,
               height: 180,
@@ -398,7 +398,7 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(

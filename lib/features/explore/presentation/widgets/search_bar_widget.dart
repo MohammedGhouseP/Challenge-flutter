@@ -48,7 +48,7 @@ class _SearchBarWidgetState extends ConsumerState<SearchBarWidget> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.large,
         border: Border.all(
           color:
               _focusNode.hasFocus ? AppColors.primary : AppColors.transparent,
